@@ -5,7 +5,7 @@
     "title": "Is v0.2.0 data-bound? Mixed WikiText-103 + FineWeb-Edu corpus at a fixed step budget",
     "status": "PRE-TRAINING / NOT STARTED",
     "branch": "v0.3-exp001",
-    "branched_from_commit": "4cdbb6bf47d43a111cdd78dd9c75129cc8c2fd57",
+    "branched_from_commit": "adc49b9b4c9e42e72a59ec5b5e185cfb5168c7f5",
     "changed_variables": [
       "training_corpus"
     ],
@@ -48,7 +48,7 @@
   "baseline": {
     "version": "v0.2.0",
     "tag": "v0.2.0",
-    "commit": "9b374b9f63c7b8f61323617311095e738f6cae66",
+    "commit": "e69ed2a00c8b3be85f82df6ee788b41df71b3c78",
     "config_path": "configs/v0.2.json",
     "config_sha256": "3f539b3f2403936ce90bf570b83782f5b3c60ee59d5c1c861fb3b18d07236e7d",
     "checkpoint_filename": "checkpoint_latest.pt",

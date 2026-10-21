@@ -34,7 +34,7 @@ These values are identical to v0.2.0, as enforced by `scripts/validate_exp001.py
 | Learning-rate schedule | peak 3e-4, 500 warmup steps, cosine decay to 0.1 × peak |
 | Budget | 20,000 steps × 32,768 tokens = 655,360,000 tokens |
 | Evaluation | `evaluation/evaluate.py` (SHA-256 `d7d0583e…3591`), `evaluation/eval_prompts.json` (`bd156467…d0d0`), `configs/v0.2.json` (`3f539b3f…6e7d`); seed 1337, eval_iters 100, greedy 80 tokens |
-| Code commit | `2d213943c66bb69d200c09b08237106d2ec840e9` (branch `v0.3-exp001`) |
+| Code commit | `059c5a3d19283856283a29ec9aed90b9ace13c2a` (branch `v0.3-exp001`) |
 
 ## 4. Dataset composition
 
@@ -92,13 +92,13 @@ bundle's tokenizer hashes to the frozen tokenizer SHA.
 | Split | Loss | Perplexity | BPB | `mean_repeated_ngram_frac` | Source |
 |---|---|---|---|---|---|
 | WikiText-103 validation | 3.175354 | 23.9353 | 1.040343 | 0.0963 | `docs/EVALUATION_v0.2.0.md` (frozen; not re-run) |
-| FineWeb-Edu held-out | 6.091152 | 441.9303 | 2.197603 | 0.0963 | harness run, 2026-10-13, T4, commit `2d213943` |
+| FineWeb-Edu held-out | 6.091152 | 441.9303 | 2.197603 | 0.0963 | harness run, 2026-10-13, T4, commit `059c5a3` |
 
 The FineWeb-Edu held-out run reproduced the registered repetition value (0.0963) exactly.
 
 ## 8. EXP-001 results
 
-These are harness runs on a Tesla T4 at commit `2d213943`, using `checkpoint_latest.pt`
+These are harness runs on a Tesla T4 at commit `059c5a3`, using `checkpoint_latest.pt`
 (step 20000). The evaluation was run on 2026-10-12 and independently re-run on 2026-10-13.
 The re-run matched exactly: every loss, perplexity, BPB, byte count, per-prompt repetition
 value and context-length loss was identical.
@@ -199,7 +199,7 @@ and fresh output directories and matched the first run exactly.
 
 To reproduce:
 
-1. Check out commit `2d213943`.
+1. Check out commit `059c5a3`.
 2. Verify the pinned SHA-256 values of `evaluate.py`, `eval_prompts.json` and `configs/v0.2.json`.
 3. Place the frozen tokenizer at `<out>/tokenizer/shnu_bpe.json`.
 4. Place the frozen validation stream at `<out>/datasets/<name>_val_v16000.npy`.

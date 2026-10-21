@@ -1,6 +1,6 @@
 # SHNU-LLM v0.2.0 Evaluation Report
 
-This report evaluates the frozen v0.2.0 release (tag `v0.2.0`, commit `9b374b9`, checkpoint
+This report evaluates the frozen v0.2.0 release (tag `v0.2.0`, commit `e69ed2a`, checkpoint
 `checkpoint_latest.pt` at step 20000). It does not modify that release, and no training was
 performed. Every number below is traced to an artifact, and anything not confirmed from an
 artifact is marked **NOT VERIFIED**.
@@ -150,7 +150,7 @@ has not been trained. It uses these values as its baseline.
 
 | Metric | Value |
 |---|---|
-| Checkpoint | `checkpoint_latest.pt`, step 20000, SHA-256 `9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e`, tag `v0.2.0` @ `9b374b9` |
+| Checkpoint | `checkpoint_latest.pt`, step 20000, SHA-256 `9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e`, tag `v0.2.0` @ `e69ed2a` |
 | Tokenizer | 16,000-vocab byte-level BPE, SHA-256 `1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017` |
 | Validation data | 1,181,773 tokens, `.npy` SHA-256 `058b710795d4a8dd6b7655a635eda645d7009b2112cccd53e7712783e5eddcb8` |
 | Harness validation loss | 3.175354 |

@@ -54,7 +54,7 @@ FROZEN = {
     "betas": [0.9, 0.95],
     "weight_decay": 0.1,
     "grad_clip": 1.0,
-    "baseline_commit": "9b374b9f63c7b8f61323617311095e738f6cae66",
+    "baseline_commit": "e69ed2a00c8b3be85f82df6ee788b41df71b3c78",
     "baseline_checkpoint_sha256": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e",
     "baseline_best_checkpoint_sha256": "15731810e0680b47fb6ab3349baddf504a0a188ad57510f83335ed16d53975c1",
     "v02_config_sha256": "3f539b3f2403936ce90bf570b83782f5b3c60ee59d5c1c861fb3b18d07236e7d",
