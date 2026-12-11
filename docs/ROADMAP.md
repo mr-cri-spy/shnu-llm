@@ -1,0 +1,126 @@
+# SHNU-LLM — CTO Roadmap
+
+Executed in order by the 4-hourly autonomous cycles. A cycle picks the **first unticked
+item whose prerequisites are met and which needs no owner/GPU action**, finishes it with
+tests, ticks the box with the commit hash, and reports in `docs/cycles/`.
+
+Rules for every item: exit gate must be a command whose output is recorded; numbers come
+only from commands that were run; thresholds are never changed after results are seen;
+no weights/datasets/checkpoints are ever committed.
+
+Legend: **[CPU]** autonomous on CPU · **[GPU]** needs GPU (owner decision, see bottom) ·
+**[OWNER]** only the owner can do it.
+
+## Phase 0 — Integrity
+
+- [x] **0a [CPU] generate() fix does not affect frozen v0.2.0 repetition (0.0963).**
+  Evidence: `evaluation/evaluate.py` → `evaluate_generation` → `sample_text` builds a
+  `[1, T]` prompt (batch size 1). Commit 8cd1354 changed only the per-row EOS handling,
+  which for batch 1 reduces to the old `(next_id == eos).all()` stop rule.
+  Gate: `pytest tests/test_generate_batch1_parity.py` passes — batch-1 greedy and seeded
+  sampled (top-k/top-p) output, including an early-EOS stop, is `torch.equal` to a verbatim
+  copy of the pre-fix algorithm; and `sample_text` passes a `(1, T)` tensor.
+  Done: `5f2d1ff`.
+- [ ] **0b [OWNER] Merge PR #4 into `main`** (owner action; cycles never merge).
+
+## Phase 1 — Production software (CPU, autonomous)
+
+All demos here run a **smoke-size model** (tiny random-init config, deterministic seed).
+Real v0.2.0 weights live on the owner's Kaggle and are not reachable from cycles; nothing
+produced here is evidence about v0.2.0 quality.
+
+- [ ] **1.1 KV-cache in `generate()`.** Gate: (a) `pytest` exact-parity test — greedy
+  token ids identical and logits `allclose(atol=1e-5)` vs no-cache, incl. GQA config and a
+  prompt+generation that crosses `block_size` (falls back to windowed re-encode);
+  (b) measured CPU tokens/s before/after recorded in `docs/cycles/` with the command.
+- [ ] **1.2 Installable package + `shnu` console entry point** (`generate`, `eval`, `info`).
+  Gate: `pip install -e .` then `shnu info --help`, `shnu generate --help`, `shnu eval --help`
+  exit 0; CLI tests in `pytest`.
+- [ ] **1.3 Manifest-verifying inference loader.** Verifies `MANIFEST.json` (sha256 + size
+  of every file, checkpoint arch vs config, tokenizer hash) **before** `torch.load`.
+  Gate: tests for tampered checkpoint, tampered tokenizer, arch mismatch, missing manifest —
+  all refuse to load; clean bundle loads.
+- [ ] **1.4 HTTP inference server** (`/health`, `/generate`; max-new-tokens and input-length
+  limits, request timeout, JSON errors). Stdlib or FastAPI. Gate: tests cover 200, 400 on
+  over-limit input, 422/400 on bad JSON, timeout; no unbounded request body.
+- [ ] **1.5 int8 dynamic quantization.** Gate: logit-parity test (max abs diff and top-1
+  agreement vs fp32 on a fixed batch, thresholds written in the test before measuring);
+  size (MB) and CPU tokens/s before/after recorded.
+- [ ] **1.6 ONNX export.** Gate: `onnxruntime` logits `allclose` to PyTorch (atol stated in
+  test); file size and CPU tokens/s recorded.
+- [ ] **1.7 CPU `Dockerfile`** (+ `.dockerignore`, non-root user, healthcheck). Gate:
+  `docker build` if a daemon exists, otherwise a lint/static test of the file plus the
+  statement "not built in cycle: no docker daemon".
+- [ ] **1.8 `MODEL_CARD.md`.** Sections: intended use, training data + licences (WikiText-103
+  CC BY-SA 3.0; FineWeb-Edu ODC-By 1.0 — verify against `docs/DATASET.md` before
+  publishing), metrics **with source file/commit**, limitations, "research model, not an
+  assistant". Gate: every number in the card has a cited source; a test greps the card for
+  the required headings.
+- [ ] **1.9 CI eval-regression gate** on a deterministic smoke model: CI job runs a fixed-seed
+  tiny model through the eval harness and compares perplexity/repetition to a committed
+  JSON golden with stated tolerances. Gate: job green on `autonomous/dev`; a deliberately
+  perturbed model makes the test fail (test included).
+
+## Phase 2 — Quality research (designed on CPU, run on GPU)
+
+Each experiment = registration doc (`docs/experiments/EXP-00N.md`) + config + fixed
+pass/fail gates, **committed before any run**, EXP-001 style. Single variable per
+experiment. Thresholds are never edited after results exist.
+
+- [ ] **2.1 [CPU-design, GPU/CPU-run] EXP-002 decoding-side repetition control**
+  (repetition penalty / no-repeat-ngram, evaluated on **existing checkpoints**, no
+  training). Gate for registration: doc + config + gates merged. Run is cheap (eval only)
+  and can be done by the owner on Kaggle or by a cycle once path A/B exists.
+- [ ] **2.2 [GPU] EXP-003 deduplication** of the training stream (single variable).
+- [ ] **2.3 [GPU] EXP-004 label smoothing** (single variable).
+- [ ] **2.4 [GPU] EXP-005 data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
+  FAIL, repetition 0.5956 vs limit 0.10593, cause not established).
+
+## Phase 3 — Scale (GPU REQUIRED, owner decision)
+
+Target: ~125M-parameter model on FineWeb-Edu-class data at ~20 tokens/param ≈ 2.5B tokens.
+
+Compute estimate (**estimate, not measurement**):
+- Input: 8,731.8 tokens/s at 33,890,816 params on one T4 (v0.2.0 throughput as supplied by
+  the owner brief; the repo docs themselves show 9,940.6 tok/s pilot and ~9,400 tok/s
+  v0.2.0 — `docs/TRAINING_PLAN.md`, `docs/FINAL_REPORT.md`).
+- Assumption: throughput ∝ 1/params (FLOPs/token ≈ 6N), same precision and efficiency;
+  ignores the attention term and any change in utilisation/memory limits (a 125M model at
+  block 512 may need a smaller micro-batch or gradient checkpointing, which would be
+  slower). So this is a **lower bound on time**.
+- 8,731.8 × 33.89M / 125M ≈ 2,367 tokens/s → 2.5e9 / 2,367 ≈ 1.06e6 s ≈ **293 T4-hours**.
+- Free Kaggle quota ≈ 30 GPU-h/week (approximate; Kaggle may change it) → ≈ **9.8 weeks**
+  of the whole quota, with checkpoint/resume across ≥ 60 sessions of ≤ ~5 h.
+  Not attractive on free quota; a cheaper first step is a 60–70M model or fewer tokens.
+- Sensitivity: using 9,940.6 tok/s instead gives ≈ 258 T4-h (≈ 8.6 weeks).
+
+- [ ] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
+  above estimate re-derived by a script (`scripts/estimate_compute.py`) with unit test.
+- [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
+  tokens/s, peak VRAM, no NaN, recorded in `docs/`.
+- [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
+  limits vs the best small model.
+
+## Phase 4 — Instruction tuning (GPU)
+
+- [ ] **4.1 [CPU] SFT data plan:** permissively licensed instruction sets only (licence
+  recorded per source), chat template, loss-masking tests.
+- [ ] **4.2 [GPU] SFT run** on the Phase-3 model → small chat-capable model.
+- [ ] **4.3 [GPU/CPU] Eval + safety checks:** fixed prompt suite incl. refusal/harm probes,
+  recorded outputs, pre-registered pass criteria.
+
+## Phase 5 — Release (owner approval only)
+
+- [ ] **5.1 [OWNER]** versioned release (tag, notes) — cycles never touch tags/releases.
+- [ ] **5.2 [OWNER]** weight publishing (e.g. Hugging Face) with `MODEL_CARD.md` and manifest.
+
+## Owner decisions blocking progress
+
+1. **GPU compute path** (blocks Phase 2 runs, 3, 4):
+   - **A.** Add Kaggle API credentials as cloud-environment variables so cycles can run
+     **private** Kaggle kernels via `kaggle kernels push` (kernels and datasets must be
+     private). Cost: free (~30 GPU-h/week, approximate).
+   - **B.** A paid GPU budget — owner names the amount (and provider).
+   - **C.** Owner runs the launchers manually (current state; slowest).
+2. **Merge PR #4** into `main` (also unblocks cycles building on a stable base).
+3. **Enable branch protection on `main`** (require PR + passing CI; no force-push).
