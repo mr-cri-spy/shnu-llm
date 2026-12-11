@@ -16,6 +16,9 @@ dependencies = [
     "datasets>=2.14",
 ]
 
+[project.scripts]
+shnu = "shnu_llm.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "matplotlib>=3.7"]
 
