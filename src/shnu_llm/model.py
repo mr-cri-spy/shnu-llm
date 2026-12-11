@@ -172,6 +172,9 @@ class ShnuLM(nn.Module):
                  top_k: Optional[int] = None, top_p: Optional[float] = None,
                  eos_id: Optional[int] = None):
         self.eval()
+        # Per-row EOS tracking: once a row emits eos_id it is finished and is
+        # padded with eos_id; generation stops when every row is finished.
+        finished = torch.zeros(idx.size(0), dtype=torch.bool, device=idx.device)
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -self.cfg.block_size:]
             logits, _ = self(idx_cond)
@@ -193,7 +196,11 @@ class ShnuLM(nn.Module):
                         1, sorted_idx, sorted_logits)
                 probs = F.softmax(logits, dim=-1)
                 next_id = torch.multinomial(probs, num_samples=1)
+            if eos_id is not None:
+                next_id = torch.where(finished[:, None],
+                                      torch.full_like(next_id, eos_id), next_id)
+                finished = finished | (next_id[:, 0] == eos_id)
             idx = torch.cat([idx, next_id], dim=1)
-            if eos_id is not None and (next_id == eos_id).all():
+            if eos_id is not None and finished.all():
                 break
         return idx
