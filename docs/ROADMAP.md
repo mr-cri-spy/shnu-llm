@@ -113,7 +113,7 @@ Compute estimate (**estimate, not measurement**):
 
 - [x] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
   above estimate re-derived by a script (`scripts/estimate_compute.py`) with unit test.
-  Done: `HASH` (`docs/SCALE_PLAN.md`).
+  Done: `5cf6941` (`docs/SCALE_PLAN.md`).
 - [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
   tokens/s, peak VRAM, no NaN, recorded in `docs/`.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
