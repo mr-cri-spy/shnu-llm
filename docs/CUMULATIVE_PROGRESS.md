@@ -33,6 +33,9 @@ Cause of the repetition is not established by that experiment.
 
 ## Roadmap
 
+**The executable roadmap is now `docs/ROADMAP.md`** (phases 0–5 with measurable gates, owner
+decisions). The list below is the earlier summary, kept for history.
+
 1. Diagnose EXP-001 repetition (decoding settings vs. data mix) — needs GPU/eval compute.
 2. Re-run data-scaling with a guardrail-aware design (owner decision).
 3. Longer/larger pretraining once a repeatable free-GPU path exists (`docs/MULTI_PLATFORM_TRAINING.md`).
@@ -53,3 +56,12 @@ Cause of the repetition is not established by that experiment.
 - **No GPU** in the cloud session; any training beyond CPU smoke scale needs the owner's compute.
 - **No Kaggle credentials** in the cloud session; Kaggle runs and dataset access need the owner.
 - The `datasets` package is not installed in the cloud session, so `scripts/train.py` falls back to Tiny Shakespeare.
+
+## Update 2026-12-11T1932Z (see `docs/cycles/2026-12-11T1932Z.md`)
+
+Phase 0(a) done: batch-1 `generate()` is bit-identical to the pre-fix algorithm, so the frozen
+v0.2.0 repetition 0.0963 is unaffected. Phase 1 software items 1.1–1.9 landed on
+`autonomous/dev` (KV-cache 39.26 → 190.54 tok/s on CPU, random-init v0.2-arch model;
+`shnu` CLI; manifest-verifying loader; HTTP server; int8; ONNX; Dockerfile (not built, no
+daemon); MODEL_CARD.md; CI eval-regression gate). 105 tests pass. No model-quality number
+changed; no v0.2.0 weights were available to the cycle.

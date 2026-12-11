@@ -29,37 +29,54 @@ All demos here run a **smoke-size model** (tiny random-init config, deterministi
 Real v0.2.0 weights live on the owner's Kaggle and are not reachable from cycles; nothing
 produced here is evidence about v0.2.0 quality.
 
-- [ ] **1.1 KV-cache in `generate()`.** Gate: (a) `pytest` exact-parity test — greedy
+- [x] **1.1 KV-cache in `generate()`.** Gate: (a) `pytest` exact-parity test — greedy
   token ids identical and logits `allclose(atol=1e-5)` vs no-cache, incl. GQA config and a
   prompt+generation that crosses `block_size` (falls back to windowed re-encode);
   (b) measured CPU tokens/s before/after recorded in `docs/cycles/` with the command.
-- [ ] **1.2 Installable package + `shnu` console entry point** (`generate`, `eval`, `info`).
+  Done: `27a4898`.
+
+- [x] **1.2 Installable package + `shnu` console entry point** (`generate`, `eval`, `info`).
   Gate: `pip install -e .` then `shnu info --help`, `shnu generate --help`, `shnu eval --help`
   exit 0; CLI tests in `pytest`.
-- [ ] **1.3 Manifest-verifying inference loader.** Verifies `MANIFEST.json` (sha256 + size
+  Done: `bef87aa`.
+
+- [x] **1.3 Manifest-verifying inference loader.** Verifies `MANIFEST.json` (sha256 + size
   of every file, checkpoint arch vs config, tokenizer hash) **before** `torch.load`.
   Gate: tests for tampered checkpoint, tampered tokenizer, arch mismatch, missing manifest —
   all refuse to load; clean bundle loads.
-- [ ] **1.4 HTTP inference server** (`/health`, `/generate`; max-new-tokens and input-length
+  Done: `41bc51e`.
+
+- [x] **1.4 HTTP inference server** (`/health`, `/generate`; max-new-tokens and input-length
   limits, request timeout, JSON errors). Stdlib or FastAPI. Gate: tests cover 200, 400 on
   over-limit input, 422/400 on bad JSON, timeout; no unbounded request body.
-- [ ] **1.5 int8 dynamic quantization.** Gate: logit-parity test (max abs diff and top-1
+  Done: `8ad48e9`.
+
+- [x] **1.5 int8 dynamic quantization.** Gate: logit-parity test (max abs diff and top-1
   agreement vs fp32 on a fixed batch, thresholds written in the test before measuring);
   size (MB) and CPU tokens/s before/after recorded.
-- [ ] **1.6 ONNX export.** Gate: `onnxruntime` logits `allclose` to PyTorch (atol stated in
+  Done: `2b9601d`.
+
+- [x] **1.6 ONNX export.** Gate: `onnxruntime` logits `allclose` to PyTorch (atol stated in
   test); file size and CPU tokens/s recorded.
-- [ ] **1.7 CPU `Dockerfile`** (+ `.dockerignore`, non-root user, healthcheck). Gate:
+  Done: `e9b36c9`.
+
+- [x] **1.7 CPU `Dockerfile`** (+ `.dockerignore`, non-root user, healthcheck). Gate:
   `docker build` if a daemon exists, otherwise a lint/static test of the file plus the
   statement "not built in cycle: no docker daemon".
-- [ ] **1.8 `MODEL_CARD.md`.** Sections: intended use, training data + licences (WikiText-103
+  Done: `50ebc59 (static tests only; image NOT built — no running docker daemon in the cycle container)`.
+
+- [x] **1.8 `MODEL_CARD.md`.** Sections: intended use, training data + licences (WikiText-103
   CC BY-SA 3.0; FineWeb-Edu ODC-By 1.0 — verify against `docs/DATASET.md` before
   publishing), metrics **with source file/commit**, limitations, "research model, not an
   assistant". Gate: every number in the card has a cited source; a test greps the card for
   the required headings.
-- [ ] **1.9 CI eval-regression gate** on a deterministic smoke model: CI job runs a fixed-seed
+  Done: `51401c5`.
+
+- [x] **1.9 CI eval-regression gate** on a deterministic smoke model: CI job runs a fixed-seed
   tiny model through the eval harness and compares perplexity/repetition to a committed
   JSON golden with stated tolerances. Gate: job green on `autonomous/dev`; a deliberately
   perturbed model makes the test fail (test included).
+  Done: `f19b630 (CI run result recorded in the cycle report)`.
 
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
