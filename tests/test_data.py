@@ -45,3 +45,20 @@ def test_dedup_stable_across_hash_seeds():
         outs.add(subprocess.run([sys.executable, "-c", code], env=env,
                                 capture_output=True, text=True, check=True).stdout)
     assert len(outs) == 1
+
+
+def test_packed_dataset_too_short_raises():
+    from shnu_llm.data import PackedDataset
+    with pytest.raises(ValueError, match="too short"):
+        PackedDataset(np.arange(10), block_size=16, device="cpu")
+    with pytest.raises(ValueError):
+        PackedDataset(np.arange(17), block_size=16, device="cpu")  # needs >= 18
+
+
+def test_packed_dataset_minimum_works():
+    import torch
+    from shnu_llm.data import PackedDataset
+    ds = PackedDataset(np.arange(18), block_size=16, device="cpu")
+    assert len(ds) == 1
+    x, y = ds.get_batch(2, torch.Generator().manual_seed(0))
+    assert x.shape == (2, 16) and torch.equal(y[:, :-1], x[:, 1:])

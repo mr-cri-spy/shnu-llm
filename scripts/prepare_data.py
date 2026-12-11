@@ -119,7 +119,13 @@ def main():
 
     print("[4/6] tokenizing + packing")
     stream = S.build_token_stream(tok, records, eos_id)
-    train_ids, val_ids = S.train_val_split(stream, val_ratio=args.val_ratio)
+    try:
+        train_ids, val_ids = S.train_val_split(stream, val_ratio=args.val_ratio)
+    except ValueError as e:
+        sys.exit(f"ERROR: corpus too small for --val-ratio={args.val_ratio} "
+                 f"({len(stream):,} tokens after cleaning/tokenizing).\n  {e}\n"
+                 "Fix: use more data (raise --max-chars / pick a bigger dataset), "
+                 "lower --min-chars, or choose a --val-ratio that leaves >=1 token on each side.")
 
     print("[5/6] saving tokenized streams to Drive")
     ver = datetime.date.today().isoformat()

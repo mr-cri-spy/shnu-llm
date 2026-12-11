@@ -70,6 +70,12 @@ def train_val_split(token_ids: np.ndarray, val_ratio: float = 0.05):
 class PackedDataset:
     """Serves contiguous (block_size+1) windows for causal LM training."""
     def __init__(self, token_ids: np.ndarray, block_size: int, device: str):
+        if len(token_ids) < block_size + 2:
+            raise ValueError(
+                f"Token stream too short for block_size={block_size}: got "
+                f"{len(token_ids)} tokens, need at least {block_size + 2}. "
+                "Use more data, a smaller block_size, or a smaller val_ratio."
+            )
         self.data = torch.from_numpy(token_ids.astype(np.int64))
         self.block_size = block_size
         self.device = device
