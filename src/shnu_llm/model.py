@@ -199,7 +199,8 @@ class ShnuLM(nn.Module):
     def generate(self, idx, max_new_tokens: int, temperature: float = 1.0,
                  top_k: Optional[int] = None, top_p: Optional[float] = None,
                  eos_id: Optional[int] = None, use_cache: bool = False,
-                 stop_fn=None):
+                 stop_fn=None, repetition_penalty: float = 1.0,
+                 no_repeat_ngram_size: int = 0):
         """Autoregressive sampling. ``use_cache=True`` reuses per-layer K/V (exact
         parity with the default path; see tests/test_kv_cache.py). Once the
         sequence exceeds ``block_size`` it falls back to the sliding-window
@@ -222,6 +223,9 @@ class ShnuLM(nn.Module):
                 past = None
                 logits, _ = self(idx_cond)
             logits = logits[:, -1, :]
+            if repetition_penalty != 1.0 or no_repeat_ngram_size > 0:
+                logits = apply_repetition_controls(logits.clone(), idx, repetition_penalty,
+                                                   no_repeat_ngram_size)
             if temperature <= 0:                        # greedy
                 next_id = torch.argmax(logits, dim=-1, keepdim=True)
             else:
@@ -247,3 +251,31 @@ class ShnuLM(nn.Module):
             if eos_id is not None and finished.all():
                 break
         return idx
+
+
+def apply_repetition_controls(logits, idx, repetition_penalty: float = 1.0,
+                              no_repeat_ngram_size: int = 0):
+    """Decoding-only repetition controls (EXP-002). Defaults (1.0 / 0) are no-ops.
+
+    - repetition_penalty (CTRL style): logits of tokens already in the sequence are divided
+      by the penalty if positive, multiplied if negative.
+    - no_repeat_ngram_size n>0: forbids any token that would complete an n-gram already
+      present in the sequence (set to -inf).
+    ``logits`` is [B, V]; ``idx`` is [B, T] (full history, not windowed).
+    """
+    if repetition_penalty != 1.0:
+        if repetition_penalty <= 0:
+            raise ValueError("repetition_penalty must be > 0")
+        seen = torch.zeros_like(logits, dtype=torch.bool).scatter_(1, idx, True)
+        pen = torch.where(logits > 0, logits / repetition_penalty, logits * repetition_penalty)
+        logits = torch.where(seen, pen, logits)
+    n = no_repeat_ngram_size
+    if n > 0 and idx.size(1) >= n:
+        for b in range(idx.size(0)):
+            seq = idx[b].tolist()
+            prefix = tuple(seq[len(seq) - (n - 1):]) if n > 1 else ()
+            banned = {seq[i + n - 1] for i in range(len(seq) - n + 1)
+                      if tuple(seq[i:i + n - 1]) == prefix}
+            if banned:
+                logits[b, list(banned)] = -float("inf")
+    return logits

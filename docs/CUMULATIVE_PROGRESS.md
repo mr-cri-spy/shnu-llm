@@ -65,3 +65,9 @@ v0.2.0 repetition 0.0963 is unaffected. Phase 1 software items 1.1–1.9 landed 
 `shnu` CLI; manifest-verifying loader; HTTP server; int8; ONNX; Dockerfile (not built, no
 daemon); MODEL_CARD.md; CI eval-regression gate). 105 tests pass. No model-quality number
 changed; no v0.2.0 weights were available to the cycle.
+
+## Update 2026-12-11T2020Z (see `docs/cycles/2026-12-11T2020Z.md`)
+
+EXP-002 (decoding-side repetition control) registered with fixed gates, not run (needs the
+owner's checkpoints). Decoding controls added to `generate()` (default no-op). Scale plan +
+`scripts/estimate_compute.py` (estimates only). 116 tests pass. No model-quality number changed.

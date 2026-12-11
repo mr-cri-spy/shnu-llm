@@ -84,7 +84,7 @@ Each experiment = registration doc (`docs/experiments/EXP-00N.md`) + config + fi
 pass/fail gates, **committed before any run**, EXP-001 style. Single variable per
 experiment. Thresholds are never edited after results exist.
 
-- [ ] **2.1 [CPU-design, GPU/CPU-run] EXP-002 decoding-side repetition control**
+- [x] **2.1 [CPU-design, GPU/CPU-run] EXP-002 decoding-side repetition control**
   (repetition penalty / no-repeat-ngram, evaluated on **existing checkpoints**, no
   training). Gate for registration: doc + config + gates merged. Run is cheap (eval only)
   and can be done by the owner on Kaggle or by a cycle once path A/B exists.
@@ -111,8 +111,9 @@ Compute estimate (**estimate, not measurement**):
   Not attractive on free quota; a cheaper first step is a 60–70M model or fewer tokens.
 - Sensitivity: using 9,940.6 tok/s instead gives ≈ 258 T4-h (≈ 8.6 weeks).
 
-- [ ] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
+- [x] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
   above estimate re-derived by a script (`scripts/estimate_compute.py`) with unit test.
+  Done: `HASH` (`docs/SCALE_PLAN.md`).
 - [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
   tokens/s, peak VRAM, no NaN, recorded in `docs/`.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
