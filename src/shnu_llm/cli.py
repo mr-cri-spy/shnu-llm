@@ -84,6 +84,20 @@ def cmd_eval(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from .server import Limits, make_server
+    _, model, tok, _ = _bundle(args)
+    srv = make_server(model, tok, args.host, args.port,
+                      Limits(timeout_s=args.timeout, max_new_tokens_cap=args.max_new_tokens_cap),
+                      model_label=args.label)
+    print(f"serving {args.label!r} on http://{args.host}:{args.port} (Ctrl-C to stop)")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="shnu", description="SHNU-LLM research model CLI "
                                 "(research model, not an assistant).")
@@ -111,6 +125,14 @@ def build_parser() -> argparse.ArgumentParser:
     common(s, True)
     s.add_argument("--prompts", default="evaluation/eval_prompts.json")
     s.set_defaults(fn=cmd_eval)
+    s = sub.add_parser("serve", help="stdlib HTTP server (/health, /generate) over a verified bundle")
+    common(s, True)
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--timeout", type=float, default=30.0)
+    s.add_argument("--max-new-tokens-cap", type=int, default=256)
+    s.add_argument("--label", default="unlabelled", help="shown in /health and responses, e.g. 'smoke-size, random-init'")
+    s.set_defaults(fn=cmd_serve)
     return p
 
 

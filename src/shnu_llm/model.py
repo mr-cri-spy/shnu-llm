@@ -198,7 +198,8 @@ class ShnuLM(nn.Module):
     @torch.no_grad()
     def generate(self, idx, max_new_tokens: int, temperature: float = 1.0,
                  top_k: Optional[int] = None, top_p: Optional[float] = None,
-                 eos_id: Optional[int] = None, use_cache: bool = False):
+                 eos_id: Optional[int] = None, use_cache: bool = False,
+                 stop_fn=None):
         """Autoregressive sampling. ``use_cache=True`` reuses per-layer K/V (exact
         parity with the default path; see tests/test_kv_cache.py). Once the
         sequence exceeds ``block_size`` it falls back to the sliding-window
@@ -209,6 +210,8 @@ class ShnuLM(nn.Module):
         # padded with eos_id; generation stops when every row is finished.
         finished = torch.zeros(idx.size(0), dtype=torch.bool, device=idx.device)
         for _ in range(max_new_tokens):
+            if stop_fn is not None and stop_fn():      # cooperative cancel (server timeouts)
+                break
             idx_cond = idx[:, -self.cfg.block_size:]
             if use_cache and idx.size(1) <= self.cfg.block_size:
                 if past is None:
