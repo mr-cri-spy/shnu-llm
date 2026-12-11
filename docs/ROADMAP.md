@@ -76,7 +76,7 @@ produced here is evidence about v0.2.0 quality.
   tiny model through the eval harness and compares perplexity/repetition to a committed
   JSON golden with stated tolerances. Gate: job green on `autonomous/dev`; a deliberately
   perturbed model makes the test fail (test included).
-  Done: `f19b630 (CI run result recorded in the cycle report)`.
+  Done: `f19b630`; CI green on `3882666` (run 48859412738).
 
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
