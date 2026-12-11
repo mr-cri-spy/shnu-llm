@@ -19,22 +19,22 @@ A status is only recorded after a real call. Nothing here is assumed.
 
 | # | Integration | Mechanism | Vendor / endpoint | Auth | Status |
 |---|---|---|---|---|---|
-| 1 | GitHub (code, branches, PRs) | Agent-platform GitHub App + `git` / GitHub REST | github.com, `api.github.com` | GitHub App installation, OAuth-linked | **CONNECTED** |
+| 1 | GitHub (code, branches, PRs) | Agent-platform GitHub App + `git` / GitHub REST | github.com, `api.github.com` | GitHub App installation, OAuth-linked | **CONNECTED** (read + write verified: branch push and draft PR for these docs) |
 | 1b | GitHub MCP connector (separate) | Directory connector | GitHub | OAuth | AUTHENTICATION REQUIRED (setup incomplete; not needed while the App path works) |
 | 1c | GitHub Actions CI/CD | GitHub REST | `api.github.com` | same as 1 | CONNECTED (no workflows exist yet) |
-| 2 | Google Drive (datasets, checkpoints, logs) | Official Google Drive connector | Google Drive API | Google OAuth | **CONNECTED** (read) |
+| 2 | Google Drive (datasets, checkpoints, logs) | Official Google Drive connector | Google Drive API | Google OAuth | **CONNECTED** (read + write verified in test folder) |
 | 3 | Google Cloud (compute, storage, jobs) | Official Google Compute Engine connector; `gcloud` CLI | Google Cloud APIs | Google OAuth / service account | **AUTHENTICATION REQUIRED** |
 | 3b | Google Cloud BigQuery | Official connector (directory) | BigQuery | Google OAuth | NOT INSTALLED (not needed for SHNU) |
-| 4 | Hugging Face (models, datasets, papers, docs, Jobs) | Official Hugging Face connector | huggingface.co | HF OAuth | **CONNECTED** |
+| 4 | Hugging Face (models, datasets, papers, docs, Jobs) | Official Hugging Face connector | huggingface.co | HF OAuth | **CONNECTED** (read + write verified in private test repo) |
 | 5 | Weights & Biases | Official W&B MCP server (not in the connector directory) | wandb.ai | W&B API key via custom connector | **AUTHENTICATION REQUIRED** |
-| 6a | Atlassian — Confluence | Official Atlassian connector (v2 endpoint) | Atlassian Cloud | Atlassian OAuth | **CONNECTED** |
-| 6b | Atlassian — Jira | Official Atlassian connector (v2 endpoint) | Atlassian Cloud | Atlassian OAuth | **TEST FAILED** ("Site temporarily unavailable", twice) |
+| 6a | Atlassian — Confluence | Official Atlassian connector (v2 endpoint) | Atlassian Cloud | Atlassian OAuth | **CONNECTED** (read); write **TEST FAILED** (permission denied) |
+| 6b | Atlassian — Jira | Official Atlassian connector (v2 endpoint) | Atlassian Cloud | Atlassian OAuth | **TEST FAILED** ("Site temporarily unavailable" on every call, both connectors) |
 | 6c | Atlassian Rovo (legacy) | Older connector on the `/v1` endpoint | Atlassian Cloud | Atlassian OAuth | CONNECTED, **deprecated — endpoint removed 2027-03-01** |
 | 7a | arXiv / research paper search | Firecrawl research search (connected); alphaXiv connector (directory, not installed) | arXiv and indexed corpora | Firecrawl account | **CONNECTED** (via Firecrawl) |
 | 7b | Hugging Face Papers | Hugging Face connector (`hf://papers`) | huggingface.co/papers | HF OAuth | **CONNECTED** |
 | 7c | Semantic Scholar | No connector; public web API only | api.semanticscholar.org | none / free key | NOT AVAILABLE as connector (web fetch only) |
 | 7d | Papers with Code | Service retired by its operator in July 2025; benchmark data migrated toward Hugging Face | — | — | **NOT AVAILABLE** (use HF Papers) |
-| 8a | Grafana Cloud | Official Grafana Cloud connector | hosted Grafana stack | Grafana OAuth | **CONNECTED** |
+| 8a | Grafana Cloud | Official Grafana Cloud connector | hosted Grafana stack | Grafana OAuth | **CONNECTED** (read + write verified: folder + annotation) |
 | 8b | Prometheus | Grafana Cloud hosted Prometheus datasource (no separate connector) | Grafana Cloud Mimir | via 8a | **CONNECTED** (no SHNU metrics ingested yet) |
 | 8c | Sentry | Official Sentry connector | sentry.io (US region) | Sentry OAuth | **CONNECTED** (organization exists, 0 projects) |
 | 9a | Google Colab | No API for unattended runs | colab.research.google.com | browser session | **NOT AVAILABLE** for automation |

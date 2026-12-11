@@ -39,7 +39,7 @@ Audit date: 2026-12-11 (UTC).
 
 ## 4. Unattended (scheduled) cycle permissions
 
-- Attach **read** tools only: Drive (search/metadata/read), Hugging Face (whoami, hf_fs, jobs ps/logs/inspect), Grafana (read/query), Sentry (find/search/get), Atlassian (search/read), Firecrawl research search.
+- Attach connectors in the app's Routines page (the routine API cannot attach them). Use **read** tools only: Drive (search/metadata/read), Hugging Face (whoami, hf_fs, jobs ps/logs/inspect), Grafana (read/query), Sentry (find/search/get), Atlassian (search/read), Firecrawl research search.
 - Set those read tools to *always allow* so an approval prompt cannot stall a four-hour run; leave all write, delete, share, send and job-run tools on *ask* (or disabled) for the cycle.
 - The cycle's prompt already forbids pushes, PRs, releases, uploads and GPU work; keep that.
 
