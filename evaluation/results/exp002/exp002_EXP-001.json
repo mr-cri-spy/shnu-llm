@@ -1,0 +1,69 @@
+{
+  "label": "EXP-001",
+  "checkpoint": "kaggle dataset kirancrispy/shnu-v03-exp001-checkpoints : checkpoint_latest.pt (step 20000)",
+  "sha256_before": "29d59e7a27b93290cbb2dec6673abadd55a203216e0c413b79dac1e289bac511",
+  "sha256_after": "29d59e7a27b93290cbb2dec6673abadd55a203216e0c413b79dac1e289bac511",
+  "results": [
+    {
+      "id": "S0",
+      "mean_repeated_ngram_frac": 0.5956,
+      "mean_distinct_1": 0.2748,
+      "mean_distinct_2": 0.3625,
+      "max_consecutive_repeat": 1,
+      "samples": [
+        "The history of the United States is a very important part of the history of the United States.\nThe history of the United States is a very important part of the history of the United States. It is a very important part of the history of the United States. It is a very important part of the history of",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the world\u2019s largest producer of oil. The oil industry was the world\u2019s largest producer of oil. The oil industry was the world\u2019s largest producer of oil. The oil industry was the wo",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is a virus that is spread by the virus by the virus. It is a virus that is spread by the virus by the virus.\nThe virus is a virus that is spread by the virus by the virus.\nThe virus is a virus that is spread "
+      ]
+    },
+    {
+      "id": "S1",
+      "mean_repeated_ngram_frac": 0.334,
+      "mean_distinct_1": 0.4456,
+      "mean_distinct_2": 0.5974,
+      "max_consecutive_repeat": 1,
+      "samples": [
+        "The history of the United States is a very important part of our history.\nIn the past, we have been able to see the history of the United States in the past. We have been able to see the history of the United States in the past and the history of the United States in the past.\nWe have been able to s",
+        "In the early years of the 19th century, the United States was a major center for the development of the American Indian economy.\nThe American Indian Company was founded in 1835 by the American Indian Company and was the first Indian company to be established in the United States. The company was fou",
+        "Scientists have discovered that the virus is a form of the virus that causes the virus to spread.\nThe virus is a virus that can be transmitted through the bloodstream, and it is a virus that can cause a variety of diseases. The virus is a virus that can be transmitted by means of a virus called the "
+      ]
+    },
+    {
+      "id": "S2",
+      "mean_repeated_ngram_frac": 0.1252,
+      "mean_distinct_1": 0.607,
+      "mean_distinct_2": 0.8007,
+      "max_consecutive_repeat": 1,
+      "samples": [
+        "The history of the United States is a very important part of our history.\nIn the past, we have been able to see that the United States was a nation that had no political power and that it was a country that had no political power. The United States was a nation that had no political power but was a ",
+        "In the early years of the 19th century, the United States was a major center for the development of the American Indian economy.\nThe first settlers in the area were the Indians who settled in the region during the late 1800s and early 1900s. The first settlers arrived in the area in the mid-1900s. I",
+        "Scientists have discovered that the virus is a form of the virus that causes it to spread.\nThe virus is also known as the \"smaller\" virus, which is a type of viruses that cause the virus to spread through the body and can be transmitted by means of a virus called the \"bottom line\". The virus is a vi"
+      ]
+    },
+    {
+      "id": "S3",
+      "mean_repeated_ngram_frac": 0.0,
+      "mean_distinct_1": 0.5136,
+      "mean_distinct_2": 0.8088,
+      "max_consecutive_repeat": 1,
+      "samples": [
+        "The history of the United States is a very important part of the history of American history.\nThe United States was the first nation to be recognized as a nation by the United Nations. The United States, the United Kingdom, and the United Arab Emirates, the world\u2019s first to be established, were the ",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the first to be established in the United Kingdom. The first oil companies were established in England in the early 20th century. The company was founded in the late 19th and early",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is spread through the blood stream through the body, and it is spread via the blood. The virus is transmitted through the liver, and the blood is transported through the brain.\nIn the United States, the virus"
+      ]
+    },
+    {
+      "id": "S4",
+      "mean_repeated_ngram_frac": 0.1337,
+      "mean_distinct_1": 0.4592,
+      "mean_distinct_2": 0.7107,
+      "max_consecutive_repeat": 1,
+      "samples": [
+        "The history of the United States is a very important part of the history of the American people.\nThe history is a very interesting part of the story. The history of the U.S. is a very different story. The story of the United Nations is a very complex story. The United States is the only one that has",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the world's largest producer. The oil industry was a major contributor to the world\u2122s oil industry. The oil production was the world 's largest producer, and the world' was the wor",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is a protein that is found in the blood of the human body. It is a protein found in the brain that is responsible for the development of the disease.\nThis protein is a protein which is found in all parts of t"
+      ]
+    }
+  ],
+  "device": "cpu"
+}
