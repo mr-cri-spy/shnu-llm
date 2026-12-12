@@ -94,3 +94,37 @@ def evaluate_generation(model, tokenizer, cfg, device, prompts: list[str],
         ids = tokenizer.encode(text).ids
         results.append({"prompt": p, "text": text, "repetition": repetition_metrics(ids)})
     return results
+
+
+_STOPWORDS = frozenset(
+    "this that with from they them their there these those have been were will would "
+    "which what when where while also into than then some such only other more most "
+    "about after before over under very just each both being does doing".split())
+
+
+def content_repetition_metrics(text: str) -> dict:
+    """Repetition measures an n-gram ban cannot zero by construction (EXP-003).
+
+    - content_word_rep: fraction of content words (>=4 letters, not a stopword)
+      that already occurred earlier in the text. Repeated single words are not
+      blocked by `no_repeat_ngram_size >= 2`, so this stays informative under it.
+    - word_rep2: fraction of word bigrams repeating an earlier bigram.
+    - zlib_ratio: compressed/raw byte ratio (lower = more repetitive text).
+    """
+    import re
+    import zlib
+    words = re.findall(r"[a-z0-9']+", text.lower())
+    content = [w for w in words if len(w) >= 4 and w not in _STOPWORDS]
+    seen, rep = set(), 0
+    for w in content:
+        rep += w in seen
+        seen.add(w)
+    bi = list(zip(words, words[1:]))
+    seen_b, rep_b = set(), 0
+    for b in bi:
+        rep_b += b in seen_b
+        seen_b.add(b)
+    raw = text.encode("utf-8")
+    return {"content_word_rep": round(rep / len(content), 4) if content else 0.0,
+            "word_rep2": round(rep_b / len(bi), 4) if bi else 0.0,
+            "zlib_ratio": round(len(zlib.compress(raw, 9)) / len(raw), 4) if raw else 1.0}
