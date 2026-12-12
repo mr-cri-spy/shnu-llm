@@ -2,7 +2,8 @@
 
   GET  /health    -> {"status": "ok", "model": <label>, ...}
   POST /generate  -> {"prompt": str, "max_new_tokens": int, "temperature": float,
-                      "top_k": int|null, "top_p": float|null}
+                      "top_k": int|null, "top_p": float|null,
+                      "repetition_penalty": float (default 1.2, range [1, 2])}
 
 Safety limits (all configurable, all enforced before generation starts):
   * request body <= max_body_bytes (413), prompt <= max_input_chars (413) and
@@ -31,6 +32,11 @@ class Limits:
     max_input_tokens: int = 256
     max_new_tokens_cap: int = 256
     timeout_s: float = 30.0
+
+
+# Default decoding penalty: EXP-002/003 found 1.2 reduced looping on every v0.2.0 metric
+# (greedy); see docs/experiments/EXP-003_RESULTS.md. Clients may pass 1.0 to disable.
+DEFAULT_REPETITION_PENALTY = 1.2
 
 
 def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
@@ -83,6 +89,7 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 temp = float(req.get("temperature", 0.8))
                 top_k = req.get("top_k"); top_k = None if top_k is None else int(top_k)
                 top_p = req.get("top_p"); top_p = None if top_p is None else float(top_p)
+                rep = float(req.get("repetition_penalty", DEFAULT_REPETITION_PENALTY))
             except (TypeError, ValueError):
                 return self._send(422, {"error": "invalid numeric parameter"})
             if not 1 <= new <= lim.max_new_tokens_cap:
@@ -90,6 +97,8 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
             if not 0.0 <= temp <= 5.0 or (top_k is not None and top_k < 1) or \
                (top_p is not None and not 0.0 <= top_p <= 1.0):
                 return self._send(422, {"error": "temperature/top_k/top_p out of range"})
+            if not 1.0 <= rep <= 2.0:
+                return self._send(422, {"error": "repetition_penalty must be in [1.0, 2.0]"})
             if len(prompt) > lim.max_input_chars:
                 return self._send(413, {"error": f"prompt exceeds {lim.max_input_chars} characters"})
             ids = tokenizer.encode(prompt).ids
@@ -103,6 +112,7 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 deadline = time.monotonic() + lim.timeout_s
                 out = model.generate(torch.tensor([ids]), new, temperature=temp, top_k=top_k,
                                      top_p=top_p, eos_id=eos_id, use_cache=use_cache,
+                                     repetition_penalty=rep,
                                      stop_fn=lambda: time.monotonic() > deadline)
                 if time.monotonic() > deadline:
                     return self._send(504, {"error": f"generation exceeded {lim.timeout_s}s"})

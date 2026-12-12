@@ -46,11 +46,32 @@ def test_generate_ok_and_matches_local_greedy(srv):
     s, model, tok = srv
     import torch
     code, j = call(s.server_address[1], "/generate",
-                   {"prompt": "the quick", "max_new_tokens": 8, "temperature": 0})
+                   {"prompt": "the quick", "max_new_tokens": 8, "temperature": 0,
+                    "repetition_penalty": 1.0})
     assert code == 200 and j["new_tokens"] <= 8
     ids = tok.encode("the quick").ids
     ref = model.generate(torch.tensor([ids]), 8, temperature=0.0, eos_id=tok.token_to_id("<eos>"))
     assert j["text"] == tok.decode(ref[0].tolist())
+
+
+def test_default_repetition_penalty_is_applied(srv):
+    s, model, tok = srv
+    import torch
+    from shnu_llm.server import DEFAULT_REPETITION_PENALTY
+    assert DEFAULT_REPETITION_PENALTY == 1.2
+    code, j = call(s.server_address[1], "/generate",
+                   {"prompt": "the quick", "max_new_tokens": 12, "temperature": 0})
+    ids = tok.encode("the quick").ids
+    ref = model.generate(torch.tensor([ids]), 12, temperature=0.0, eos_id=tok.token_to_id("<eos>"),
+                         repetition_penalty=1.2)
+    assert code == 200 and j["text"] == tok.decode(ref[0].tolist())
+
+
+@pytest.mark.parametrize("rp", [0.5, 0.99, 2.5])
+def test_repetition_penalty_out_of_range_rejected(srv, rp):
+    s, *_ = srv
+    code, j = call(s.server_address[1], "/generate", {"prompt": "x", "max_new_tokens": 4, "repetition_penalty": rp})
+    assert code == 422 and "repetition_penalty" in j["error"]
 
 
 @pytest.mark.parametrize("body,code", [
