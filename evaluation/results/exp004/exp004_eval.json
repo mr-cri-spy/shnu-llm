@@ -1,0 +1,115 @@
+{
+  "v0.2.0": {
+    "val_loss": 3.22128,
+    "eos_banned": {
+      "content_word_rep": 0.6907,
+      "repeated_ngram_frac": 0.5315,
+      "distinct_2": 0.3971,
+      "length": 88.25
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.2274,
+      "repeated_ngram_frac": 0.0963,
+      "distinct_2": 0.8671,
+      "length": 23.625
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the American Society of Civil Engineers and the American Society of Civil Engineers . \nistle was a member of the American Society of Civil Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and the first to be released in the United States . \nistle was released in the United Kingdom in March 2006 , and in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and was the",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \nistle is a popular tourist destination , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is also popular in the city , and is a popular destination for tourists . \nistle is also popular in the city , and",
+      "According to the report,000th . \nistle was a member of the Board of Trustees of the Trustees of the Trustees of the Trustees of the Trustees . \nistle was a member of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trust",
+      "One of the most important of the early 20th century . \nistle was the first to use the term \" the English word \" in the English language , and the term \" the English word \" was used in the English language . \nistle was used in the English language in the 19th century , and in the 19th century , the term was used in English . \nistle was used in the English language in the 19",
+      "During the war,000th victory in the war . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \nistle , a theory that has been proposed by the University of California , Berkeley , and the University of California , Berkeley , which has been proposed as a way of identifying the theory of evolution . \nistle , a professor of the University of California , Berkeley , has suggested that evolution is a form of evolution , and"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \n",
+      "According to the report,000th . \n",
+      "One of the most important of the early 20th century . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+    ]
+  },
+  "control": {
+    "val_loss": 3.248272,
+    "eos_banned": {
+      "content_word_rep": 0.6528,
+      "repeated_ngram_frac": 0.5516,
+      "distinct_2": 0.3932,
+      "length": 89.0
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.1163,
+      "repeated_ngram_frac": 0.0418,
+      "distinct_2": 0.9292,
+      "length": 17.375
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the United States House of Representatives from the U.S. House of Representatives from the U.S. House of Representatives from the U.S. House of Representatives from the U.S. House of Representatives from the U.S. Senate . \nistle was the first U.S. President to be elected to the U.S. Senate",
+      "In the early years of the game , and the game was released in the United States in November 2006 . \nistle was the first game in the series to be released for the Xbox 360 . \nistle was released for the Xbox 360 in North America on November 16 , 2007 , and for the Xbox 360 on November 17 , 2007 . \nistle was released for the Xbox 360 on November 17 , 2007 , and for the Xbox",
+      "Scientists have discovered that the film 's plot is based on the film 's plot . \nistle , a reference to the film 's title , is a reference to the film 's title . \nistle , a reference to the film , is a reference to the film 's title . \nistle , a reference to the film , is a reference to the film 's title . \nistle , a reference to",
+      "The city of London . \nistle is a popular tourist attraction , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is",
+      "According to the report,000 . \nistle was a member of the Board of Trade , and was a member of the Board of Trade . He was a member of the Board of Trade , and was a member of the Board of Trade . \nistle was a member of the Board of Trade , and was a member of the Board of Trade . \nistle was a member of the Board of Trade , and was a member",
+      "One of the most important of the series . \nistle is the only one who can be seen in the background . \nistle is the only character who can be seen in the background . \nistle is the only character who can be seen in the background . \nistle is the only character who can be seen in the background . \nistle is the only character who can be seen in the background . \nistle is the only character",
+      "During the war,000th anniversary of the war , the U.S. Navy 's Naval Forces , and the U.S. Navy 's Naval Advisory Committee . \nistle @-@ to @-@ be @-@ appointed Commander , Chief of Naval Operations , Admiral William T. Mayer , Jr . , the Navy 's Chief of Staff , Admiral William T. Mayer , and the Navy 's Chief",
+      "The theory suggests that the theory of evolution is not a valid theory . \nistle theory is not a theory of evolution , but rather a theory of evolution . \nistle theory is a theory of evolution , which is a theory of evolution . \nistle theory is a theory of evolution , which is a theory of evolution . \nistle theory is a theory of evolution , which is a theory of evolution . \nistle theory is a"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in November 2006 . \n",
+      "Scientists have discovered that the film 's plot is based on the film 's plot . \n",
+      "The city of London . \n",
+      "According to the report,000 . \n",
+      "One of the most important of the series . \n",
+      "During the war,000th anniversary of the war , the U.S. Navy 's Naval Forces , and the U.S. Navy 's Naval Advisory Committee . \n",
+      "The theory suggests that the theory of evolution is not a valid theory . \n"
+    ]
+  },
+  "ul": {
+    "val_loss": 3.274587,
+    "eos_banned": {
+      "content_word_rep": 0.5791,
+      "repeated_ngram_frac": 0.4369,
+      "distinct_2": 0.4965,
+      "length": 88.625
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.0774,
+      "repeated_ngram_frac": 0.0476,
+      "distinct_2": 0.9217,
+      "length": 14.0
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was born in the town of Plymouth , Massachusetts , and grew up in the town of Plymouth , Massachusetts . He was educated at the Massachusetts Institute of Technology , where he studied law . \nistle was elected to the Massachusetts House of Representatives in 1833 , and was elected to the Massachusetts House of Representatives in 1833 . He served as a member of the",
+      "In the early years of the game . \nistle was a member of the New York Giants , who had won the National League pennant in 1948 and 1948 . He was also a member of the New York Giants , who won the National League pennant in 1948 and 1948 . \nistle was also a member of the New York Giants , and was a member of the New York Giants ' American League ( AL ) . \n",
+      "Scientists have discovered that the film 's plot is based on the film 's plot . \nistle , a reference to the film 's title , is a reference to the film 's title . \nistle , a reference to the film , is a reference to the film 's title . \nistle , a reference to the film , is a reference to the film 's title . \nistle , a reference to",
+      "The city of London . \nistle is a popular tourist destination , and is the site of the annual London 's largest tourist event , the Festival of the Year . \nistle is also a popular destination for tourists , including the London 's largest city , London 's largest city , and the London 's largest city . \nistle is also popular in London 's urban areas , including the London Borough of Hill",
+      "According to the report,000 . \nistle was also a member of the board of directors of the National Football League ( NFL ) , and was a member of the NFL 's Hall of Fame . \nistle was inducted into the Pro Football Hall of Fame in 1970 . \nistle was inducted into the Pro Football Hall of Fame in 1971 . \nistle was inducted into the Pro Football Hall of Fame in 1977 . \nistle",
+      "One of the most important of the series . \nistle is a member of the group of the group , and is a member of the group . He is a member of the group , and is a member of the group . He is a member of the group , and is a member of the group . He is a member of the group , and is a member of the group . \nistle is a member of the group",
+      "During the war,000th anniversary of the war . \nistle was released on 1 July 1945 , and was subsequently released on 5 July . \nistle was released on 5 August 1945 , and was followed by a short film , The War of the Worlds , which was released in June 1945 . \nistle was released on 1 July 1945 , and was followed by a short film , The War of the Worlds ,",
+      "The theory suggests that the \" natural \" nature of the universe is not the same as the \" natural \" nature of the universe . \nistle is the only one who can be found in the universe . \nistle is the only one who can be found in the universe . \nistle is the only one who can be found in the universe . \nistle is the only one who can be found in the universe . \nistle"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game . \n",
+      "Scientists have discovered that the film 's plot is based on the film 's plot . \n",
+      "The city of London . \n",
+      "According to the report,000 . \n",
+      "One of the most important of the series . \n",
+      "During the war,000th anniversary of the war . \n",
+      "The theory suggests that the \" natural \" nature of the universe is not the same as the \" natural \" nature of the universe . \n"
+    ]
+  },
+  "verdict": {
+    "G0": true,
+    "G1": false,
+    "G2": true,
+    "PASS": false,
+    "G1_limit": 0.5222,
+    "G2_limit": 3.280755
+  }
+}
