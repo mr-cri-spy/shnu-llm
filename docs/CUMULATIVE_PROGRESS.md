@@ -47,6 +47,10 @@ FAIL on the primary gate: long-range repetition (EOS banned) 0.5791 vs control 0
 
 FAIL on G1: with LR decay the control itself cut repetition to 0.6105 and UL only reached 0.5867 (−3.9 % vs control). Token-level UL not carried forward. By-product: the decayed control fine-tune beat v0.2.0 on val loss (3.1799 vs 3.1848) and repetition — candidate for a registered EXP-006. 0.78 GPU-h used. See `docs/experiments/EXP-005_RESULTS.md`.
 
+## EXP-006 — v0.2.1 candidate (run 2026-12-12) — PASS
+
+v0.2.0 + 16.4 M-token decayed fine-tune (seed 2026, Kaggle T4): BPB 1.038861 vs 1.040344, harness repetition 0.0225 vs 0.0963, EOS-banned repetition 0.5977 vs 0.6907. All four registered gates pass. Release candidate; tagging/publishing are owner actions. See `docs/experiments/EXP-006_RESULTS.md`.
+
 ## Roadmap
 
 **The executable roadmap is now `docs/ROADMAP.md`** (phases 0–5 with measurable gates, owner
