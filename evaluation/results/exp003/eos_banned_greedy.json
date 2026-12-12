@@ -1,0 +1,10 @@
+{
+  "v0.2.0": {
+    "content_word_rep_eos_banned": 0.6907,
+    "sample": "The history of the United States . \nistle was a member of the American Society of Civil Engineers and the American Society of Civil Engineers . \nistle was a member of the American Society of Civil Engineers and the American Society of Engineers . \nistle was a "
+  },
+  "EXP-001": {
+    "content_word_rep_eos_banned": 0.7214,
+    "sample": "The history of the United States is a very important part of the history of the United States.\nThe history of the United States is a very important part of the history of the United States. It is a very important part of the history of the United States. It is"
+  }
+}

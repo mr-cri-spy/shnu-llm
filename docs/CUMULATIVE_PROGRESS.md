@@ -37,7 +37,7 @@ PASS under registered gates via S3 (no-repeat 3-gram), which the registration fl
 
 ## EXP-003 — non-tautological repetition re-score (run 2026-12-12)
 
-FAIL: best EXP-001 content-word repetition 0.3279 (penalty 1.2) vs limit 0.2501; EXP-002's S3 pass does not survive. Caveat: length confound (v0.2.0 outputs ~24 tokens vs 85). Points at the EXP-001 model, not only decoding. See `docs/experiments/EXP-003_RESULTS.md`.
+FAIL: best EXP-001 content-word repetition 0.3279 (penalty 1.2) vs limit 0.2501; EXP-002's S3 pass does not survive. Caveat: length confound (v0.2.0 outputs ~24 tokens vs 85). Follow-up (length-matched / EOS-banned): the gap is driven by stopping behaviour — forced to 80 tokens, v0.2.0 loops as much (0.69 vs 0.72). EXP-001 stays rejected on BPB. See `docs/experiments/EXP-003_RESULTS.md`.
 
 ## Roadmap
 

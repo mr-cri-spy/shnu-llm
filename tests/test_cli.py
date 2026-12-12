@@ -53,3 +53,9 @@ def test_generate_refuses_tampered_bundle(bundle, cfgfile):
     open(os.path.join(d, "tokenizer", "shnu_bpe.json"), "a").write(" ")
     with pytest.raises(SystemExit, match="refusing to load"):
         cli.main(["generate", "--config", cfgfile, "--bundle", d, "--prompt", "x"])
+
+
+def test_generate_default_repetition_penalty():
+    from shnu_llm.cli import build_parser
+    a = build_parser().parse_args(["generate", "--bundle", "x", "--prompt", "hi"])
+    assert a.repetition_penalty == 1.2

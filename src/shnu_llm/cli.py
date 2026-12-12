@@ -62,11 +62,13 @@ def cmd_generate(args) -> int:
         import torch
         ids = tok.encode(args.prompt).ids or [tok.token_to_id("<bos>")]
         out = model.generate(torch.tensor([ids]), args.max_new_tokens, temperature=args.temperature,
-                             top_k=args.top_k, top_p=args.top_p, eos_id=eos, use_cache=True)
+                             top_k=args.top_k, top_p=args.top_p, eos_id=eos, use_cache=True,
+                             repetition_penalty=args.repetition_penalty)
         text = tok.decode(out[0].tolist())
     else:
         text = sample_text(model, tok, cfg, "cpu", args.prompt, args.max_new_tokens,
-                           temperature=args.temperature, top_k=args.top_k, top_p=args.top_p, eos_id=eos)
+                           temperature=args.temperature, top_k=args.top_k, top_p=args.top_p, eos_id=eos,
+                           repetition_penalty=args.repetition_penalty)
     print(text)
     return 0
 
@@ -119,6 +121,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--temperature", type=float, default=0.8)
     s.add_argument("--top-k", type=int, default=50)
     s.add_argument("--top-p", type=float, default=None)
+    s.add_argument("--repetition-penalty", type=float, default=1.2,
+                   help="1.0 disables; 1.2 default per EXP-002/003 (docs/experiments/EXP-003_RESULTS.md)")
     s.add_argument("--use-cache", action="store_true", help="KV-cache decoding")
     s.set_defaults(fn=cmd_generate)
     s = sub.add_parser("eval", help="fixed-prompt greedy generation + repetition metric")

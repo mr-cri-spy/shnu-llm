@@ -51,3 +51,21 @@ and would need its own registration.
    greedy decoding. EXP-001 stays rejected; v0.2.0 stays the baseline.
 3. If a decoding default is wanted for v0.2.0 anyway, S2 (penalty 1.2) improved every v0.2.0
    diagnostic and is the only setting that helps both models on all metrics.
+
+## Follow-up analysis (post-hoc, 2026-12-12) — the length confound decides it
+Not registered; analyses of saved and fresh greedy outputs to test the confound above.
+
+1. **Length-matched** (`scripts/length_matched_exp003.py` → `evaluation/results/exp003/length_matched.json`):
+   each output cut to the shorter of it and v0.2.0's S0 output (~18–20 words). EXP-001 content_word_rep
+   is then **0.1229** at S0 vs v0.2.0 **0.2274** — EXP-001 is *not* more repetitive in the text
+   v0.2.0 actually writes.
+2. **EOS banned** (`scripts/eos_banned_greedy.py` → `evaluation/results/exp003/eos_banned_greedy.json`):
+   both models forced to write all 80 tokens greedily. v0.2.0 **0.6907** vs EXP-001 **0.7214**;
+   v0.2.0 loops the same way ("…the American Society of Civil Engineers and the American Society of
+   Civil Engineers…").
+
+**Revised reading:** the EXP-001 repetition guardrail failure (and this FAIL) is driven by *stopping
+behaviour* — v0.2.0 emits EOS early, EXP-001 runs to the cap — not by a stronger tendency to loop.
+Greedy decoding loops on both models once they run long. This does **not** rescue EXP-001: its BPB
+guardrail failed independently (1.091728 > 1.06115). It does mean the repetition guardrail, as
+defined, mostly measured output length, and future gates should length-normalise or ban EOS.
