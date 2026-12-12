@@ -1,0 +1,122 @@
+{
+  "weights_sha256": {
+    "v0.2.0": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e",
+    "control": "3bba8b9a153988faffd8d20dc631637e3a61185b59f17eecdcfac1df972a8b70",
+    "ul": "602e7b15099f01bb8f6e8cabc393f15dab73f10147a5d144de550e548acbd7be"
+  },
+  "v0.2.0": {
+    "val_loss": 3.184835,
+    "eos_banned": {
+      "content_word_rep": 0.6907,
+      "repeated_ngram_frac": 0.5315,
+      "distinct_2": 0.3971,
+      "length": 88.25
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.2274,
+      "repeated_ngram_frac": 0.0963,
+      "distinct_2": 0.8671,
+      "length": 23.625
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the American Society of Civil Engineers and the American Society of Civil Engineers . \nistle was a member of the American Society of Civil Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and the first to be released in the United States . \nistle was released in the United Kingdom in March 2006 , and in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and was the",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \nistle is a popular tourist destination , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is also popular in the city , and is a popular destination for tourists . \nistle is also popular in the city , and",
+      "According to the report,000th . \nistle was a member of the Board of Trustees of the Trustees of the Trustees of the Trustees of the Trustees . \nistle was a member of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trust",
+      "One of the most important of the early 20th century . \nistle was the first to use the term \" the English word \" in the English language , and the term \" the English word \" was used in the English language . \nistle was used in the English language in the 19th century , and in the 19th century , the term was used in English . \nistle was used in the English language in the 19",
+      "During the war,000th victory in the war . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \nistle , a theory that has been proposed by the University of California , Berkeley , and the University of California , Berkeley , which has been proposed as a way of identifying the theory of evolution . \nistle , a professor of the University of California , Berkeley , has suggested that evolution is a form of evolution , and"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \n",
+      "According to the report,000th . \n",
+      "One of the most important of the early 20th century . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+    ]
+  },
+  "control": {
+    "val_loss": 3.1799,
+    "eos_banned": {
+      "content_word_rep": 0.6105,
+      "repeated_ngram_frac": 0.4391,
+      "distinct_2": 0.4954,
+      "length": 88.0
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.13,
+      "repeated_ngram_frac": 0.0139,
+      "distinct_2": 0.9554,
+      "length": 14.25
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the United States House of Representatives from the United States House of Representatives from the United States House of Representatives from the United States House of Representatives from Arizona , and was a member of the House of Representatives from Arizona . \nistle was a member of the House of Representatives from Arizona , and was a member of the Senate from the House of Representatives from Arizona .",
+      "In the early years of the game , and the game was released in the United States in November 2007 . \nistle was the first game to be released in the series , and was followed by a sequel , The Legend of Zelda : Ocarina of Time , in 2008 . \nistle was released in Japan in 2009 , and in Europe in 2010 . \nistle was released in North America in 2010 , Europe in",
+      "Scientists have discovered that the two species are closely related . \nistle , a species of the genus Lepidoptera , is a member of the family Lepidoptera , and the genus Lepidoptera is a member of the family Lepidoptera . Lepidoptera are also closely related to Lepidoptera , and are closely related to Lepidoptera .",
+      "The city of the city . \nistle is a popular place for the local people to use . \nistle is a popular place for the local people to use , and is a popular place for local people to use . \nistle is a popular place for local people to use , and is a popular place for local people to use . \nistle is a popular place for local people to use , and is a popular place",
+      "According to the report,000 . \nistle was a member of the Board of Trade , and was a member of the Board of Trade . He was a member of the Board of Trade , and was a member of the Board of Trade . \nistle was a member of the Board of Trade , and was a member of the Board of Trade . \nistle was a member of the Board of Trade , and was a member",
+      "One of the most important of the early 20th century . \nistle was the first to use the word \" noun \" in English , and the first to use the word \" noun \" in English . \nistle was first used in the 19th century by the English poet William Shakespeare , who used it in his poem The Old English Noun ( 1838 ) . \nistle was also used in the poem The Old",
+      "During the war,000th victory in the war . \nistle was a member of the United States Army and was a member of the United States Army . He was a member of the United States Army 's 3rd Infantry Division , which was assigned to the United States Army 's 3rd Infantry Division . \nistle was assigned to the 3rd Infantry Division , which was assigned to the 3rd Infantry Division .",
+      "The theory suggests that the theory of evolution is not the same as the theory of evolution . \nistle , a theory that has been proposed by the University of Oxford , was first proposed by the University of Oxford in the early 19th century . \nistle was the first to suggest that the theory of evolution was based on the theory of evolution . \nistle was the first to suggest that the theory of evolution was based on the"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in November 2007 . \n",
+      "Scientists have discovered that the two species are closely related . \n",
+      "The city of the city . \n",
+      "According to the report,000 . \n",
+      "One of the most important of the early 20th century . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is not the same as the theory of evolution . \n"
+    ]
+  },
+  "ul": {
+    "val_loss": 3.206539,
+    "eos_banned": {
+      "content_word_rep": 0.5867,
+      "repeated_ngram_frac": 0.4593,
+      "distinct_2": 0.4817,
+      "length": 88.5
+    },
+    "eos_allowed": {
+      "content_word_rep": 0.053,
+      "repeated_ngram_frac": 0.0,
+      "distinct_2": 0.9904,
+      "length": 14.375
+    },
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the United States House of Representatives from Ohio 's 6th congressional district , which included the state 's 6th congressional district . \nistle was elected to the U.S. House of Representatives in the November 4 , 1974 , election . \nistle was the first Republican to win the seat since the 1960 election . \nistle was the first",
+      "In the early years of the game , and the team 's first ever home win in a game against the New York Rangers . \nistle was the first player to score a goal in a game since the New York Rangers in the 1967 World Series . \nistle was the first player to score a goal in a World Series game since the New York Rangers in the 1980s . \nistle was the first player to score a",
+      "Scientists have discovered that the two species are closely related . \nistle , a species of the genus Lepidoptera , is a member of the family Lepidoptera , which includes the genera Lepidoptera and Lepidoptera . \nistle is a member of the family Lepidoptera , which includes all other species of Lepidoptera . \nistle is a member",
+      "The city of Los Angeles . \nistle is a member of the Los Angeles chapter of the American Association of State Highway and Transportation Officials ( AASHO ) . He is a member of the AASHO 's All @-@ American Association of State Highway and Transportation Officials ( AASHO ) . He is a member of the AASHO 's AASHO . \nistle",
+      "According to the report,000 . \nistle was a member of the board of directors of the National Association for the Advancement of Colored People ( NAACP ) , and was a member of the board of directors of the National Association for the Advancement of Colored People ( NAACP ) . \nistle was also a member of the board of directors of the National Association for the Advancement of",
+      "One of the most important and influential people in the world . \nistle , a woman who is a woman , is a woman who is a woman who is a woman who is a woman . She is a woman who is a woman who is a woman who is a woman . She is a woman who is a woman who is a woman who is a woman who is a woman . She is a woman who is a woman who",
+      "During the war,000th victory in the war . \nistle was awarded the Distinguished Service Cross for his actions during the Battle of the Bulge . \nistle was awarded the Distinguished Service Order for his actions during the Battle of the Bulge . \nistle was awarded the Distinguished Service Order for his actions during the battle . \nistle was awarded the Distinguished Service Order for his actions during the battle . \nistle was awarded",
+      "The theory suggests that the theory of evolution is not a valid theory . \nistle , however , is not a scientific theory , but a scientific theory . \nistle is a scientific theory , which is a scientific theory of evolution . \nistle is a scientific theory , which is a scientific theory of evolution . \nistle is a scientific theory , which is a scientific theory of evolution . \nistle is a scientific theory , which is"
+    ],
+    "samples_eos_allowed": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the team 's first ever home win in a game against the New York Rangers . \n",
+      "Scientists have discovered that the two species are closely related . \n",
+      "The city of Los Angeles . \n",
+      "According to the report,000 . \n",
+      "One of the most important and influential people in the world . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is not a valid theory . \n"
+    ]
+  },
+  "verdict": {
+    "G0": true,
+    "G1": false,
+    "G2": true,
+    "PASS": false,
+    "G3_ship": true,
+    "G1_limit": 0.4884,
+    "G2_limit": 3.211699,
+    "G3_limit": 3.216683
+  }
+}

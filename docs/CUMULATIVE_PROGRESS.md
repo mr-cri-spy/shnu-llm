@@ -43,6 +43,14 @@ FAIL: best EXP-001 content-word repetition 0.3279 (penalty 1.2) vs limit 0.2501;
 
 FAIL on the primary gate: long-range repetition (EOS banned) 0.5791 vs control 0.6528 (−11 %, needed −20 %); val loss within 1 % of control. Visibly breaks the copy-loop in samples. Next: scaled GPU run / sequence-level UL. See `docs/experiments/EXP-004_RESULTS.md`.
 
+## EXP-005 — unlikelihood at 10× scale, Kaggle T4 (run 2026-12-12)
+
+FAIL on G1: with LR decay the control itself cut repetition to 0.6105 and UL only reached 0.5867 (−3.9 % vs control). Token-level UL not carried forward. By-product: the decayed control fine-tune beat v0.2.0 on val loss (3.1799 vs 3.1848) and repetition — candidate for a registered EXP-006. 0.78 GPU-h used. See `docs/experiments/EXP-005_RESULTS.md`.
+
+## EXP-006 — v0.2.1 candidate (run 2026-12-12) — PASS
+
+v0.2.0 + 16.4 M-token decayed fine-tune (seed 2026, Kaggle T4): BPB 1.038861 vs 1.040344, harness repetition 0.0225 vs 0.0963, EOS-banned repetition 0.5977 vs 0.6907. All four registered gates pass. Release candidate; tagging/publishing are owner actions. See `docs/experiments/EXP-006_RESULTS.md`.
+
 ## Roadmap
 
 **The executable roadmap is now `docs/ROADMAP.md`** (phases 0–5 with measurable gates, owner
@@ -89,3 +97,15 @@ owner's checkpoints). Decoding controls added to `generate()` (default no-op). S
 Roadmap 4.1 done: SFT chat template + assistant-only loss masking (`src/shnu_llm/sft.py`), plan
 and pre-registered SFT gates (`docs/SFT_PLAN.md`). 127 tests pass. No model-quality number changed.
 All remaining roadmap items need the owner or a GPU.
+
+## Update 2026-12-12T0422Z (see `docs/cycles/2026-12-12T0422Z.md`)
+
+`shnu bundle` added (roadmap 1.10); roadmap Phase 2 IDs reconciled with real EXP-002..005. 149 tests pass. EXP-005 still waiting on GPU/Kaggle credentials. No model-quality number changed.
+
+## Update 2026-12-12T0820Z (see `docs/cycles/2026-12-12T0820Z.md`)
+
+EXP-006 (v0.2.0 + decayed continued CE training, v0.2.1 candidate) registered with fixed gates (BPB ≤ 1.040343, repetition ≤ 0.10593, EOS-banned content_word_rep ≤ 0.6562); NOT RUN, needs GPU. 154 tests pass. No model-quality number changed.
+
+## Update 2026-12-12T1623Z (see `docs/cycles/2026-12-12T1623Z.md`)
+
+Static tests for the EXP-006 runner and Kaggle kernel. 157 tests pass. EXP-006 still NOT RUN (needs GPU/Kaggle credentials). No model-quality number changed.

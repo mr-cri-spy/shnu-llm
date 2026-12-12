@@ -59,3 +59,22 @@ def test_generate_default_repetition_penalty():
     from shnu_llm.cli import build_parser
     a = build_parser().parse_args(["generate", "--bundle", "x", "--prompt", "hi"])
     assert a.repetition_penalty == 1.2
+
+
+def test_bundle_roundtrip_and_refusals(bundle, cfgfile, tmp_path, capsys):
+    d, cfg, _ = bundle
+    out = str(tmp_path / "new")
+    ck = os.path.join(d, "checkpoints", "checkpoint_latest.pt")
+    tk = os.path.join(d, "tokenizer", "shnu_bpe.json")
+    assert cli.main(["bundle", "--checkpoint-file", ck, "--tokenizer", tk, "--out", out]) == 0
+    capsys.readouterr()
+    assert cli.main(["info", "--config", cfgfile, "--bundle", out]) == 0        # verifies
+    with pytest.raises(SystemExit):                                              # no silent overwrite
+        cli.main(["bundle", "--checkpoint-file", ck, "--tokenizer", tk, "--out", out])
+    bad = tmp_path / "junk.pt"
+    bad.write_bytes(b"not a checkpoint")
+    with pytest.raises(SystemExit):
+        cli.main(["bundle", "--checkpoint-file", str(bad), "--tokenizer", tk, "--out", str(tmp_path / "x")])
+    assert not os.path.exists(tmp_path / "x" / "MANIFEST.json")
+    with pytest.raises(SystemExit):
+        cli.main(["bundle", "--checkpoint-file", "/nonexistent.pt", "--tokenizer", tk, "--out", str(tmp_path / "y")])

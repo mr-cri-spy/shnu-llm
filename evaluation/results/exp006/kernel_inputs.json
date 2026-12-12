@@ -1,0 +1,5 @@
+{
+  "commit": "a4f84590afe49b50449b5e0f785dc39fe192d681",
+  "train": "/kaggle/input/datasets/kirancrispy/shnu-llm-v02/datasets-20260915T192929Z-1-001/datasets/wikitext103_train_v16000.npy",
+  "ckpt": "/kaggle/input/notebooks/kirancrispy/shnu-v02/checkpoints/checkpoint_latest.pt"
+}
