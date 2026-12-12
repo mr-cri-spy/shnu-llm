@@ -35,6 +35,10 @@ Cause of the repetition is not established by that experiment.
 
 PASS under registered gates via S3 (no-repeat 3-gram), which the registration flags as near-tautological for the metric; repetition penalty 1.2 cut EXP-001 0.5956 → 0.1252 but missed the 0.10593 limit. G0 reproduced 0.0963 / 0.5956 exactly on CPU. EXP-001 still not accepted (BPB). See `docs/experiments/EXP-002_RESULTS.md`.
 
+## EXP-003 — non-tautological repetition re-score (run 2026-12-12)
+
+FAIL: best EXP-001 content-word repetition 0.3279 (penalty 1.2) vs limit 0.2501; EXP-002's S3 pass does not survive. Caveat: length confound (v0.2.0 outputs ~24 tokens vs 85). Points at the EXP-001 model, not only decoding. See `docs/experiments/EXP-003_RESULTS.md`.
+
 ## Roadmap
 
 **The executable roadmap is now `docs/ROADMAP.md`** (phases 0–5 with measurable gates, owner

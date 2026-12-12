@@ -1,0 +1,118 @@
+{
+  "label": "v0.2.0",
+  "device": "cpu",
+  "sha256_before": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e",
+  "sha256_after": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e",
+  "results": [
+    {
+      "id": "S0",
+      "mean": {
+        "distinct_1": 0.7939,
+        "distinct_2": 0.8671,
+        "repeated_ngram_frac": 0.0963,
+        "length": 23.625,
+        "content_word_rep": 0.2274,
+        "word_rep2": 0.198,
+        "zlib_ratio": 0.9234
+      },
+      "texts": [
+        "The history of the United States . \n",
+        "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+        "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+        "The city of the city . \n",
+        "According to the report,000th . \n",
+        "One of the most important of the early 20th century . \n",
+        "During the war,000th victory in the war . \n",
+        "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+      ]
+    },
+    {
+      "id": "S1",
+      "mean": {
+        "distinct_1": 0.8319,
+        "distinct_2": 0.9032,
+        "repeated_ngram_frac": 0.0581,
+        "length": 23.0,
+        "content_word_rep": 0.1846,
+        "word_rep2": 0.1394,
+        "zlib_ratio": 0.963
+      },
+      "texts": [
+        "The history of the United States . \n",
+        "In the early years of the game , and the game was released in 1992 . \n",
+        "Scientists have discovered that the most important of these are the two species of the genus , the giant otter ( C. coccinea ) and the giant otter ( C. coccinea ) . The giant otter is a member of the family Cricetidae , which includes the giant otter ( C. coccinea ) , the giant otter ( C. cocc",
+        "The city of the city . \n",
+        "According to the report,000th . \n",
+        "One of the most important of the early 20th century . \n",
+        "During the war,000th victory in the war . \n",
+        "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+      ]
+    },
+    {
+      "id": "S2",
+      "mean": {
+        "distinct_1": 0.8898,
+        "distinct_2": 0.9557,
+        "repeated_ngram_frac": 0.0339,
+        "length": 21.75,
+        "content_word_rep": 0.1489,
+        "word_rep2": 0.0789,
+        "zlib_ratio": 0.99
+      },
+      "texts": [
+        "The history of the United States . \n",
+        "In the early years of the game , and the team 's first ever home win in a single season . \n",
+        "Scientists have discovered that the most important of these are the two species of the genus , the giant otter ( C. coccinea ) and the giant otter ( C. coccinea ) . The giant otter is a member of the family Cricetidae , which includes all other members of its family . \n",
+        "The city of the city . \n",
+        "According to the report,000th . \n",
+        "One of the most important and influential people in the world . \n",
+        "During the war,000th victory in combat . \n",
+        "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+      ]
+    },
+    {
+      "id": "S3",
+      "mean": {
+        "distinct_1": 0.8008,
+        "distinct_2": 0.9255,
+        "repeated_ngram_frac": 0.0,
+        "length": 25.375,
+        "content_word_rep": 0.2083,
+        "word_rep2": 0.1329,
+        "zlib_ratio": 0.9299
+      },
+      "texts": [
+        "The history of the United States . \n",
+        "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+        "Scientists have discovered that the most important of the three are the two major groups of the two groups , the two most important groups of their respective groups , and the two largest groups , which are the most diverse groups , are the three groups that are the largest groups . The three groups are the only group that can be found in the group , and are the oldest group , which is the oldest . \n",
+        "The city of the city . \n",
+        "According to the report,000th . \n",
+        "One of the most important of the early 20th century . \n",
+        "During the war,000th victory in the war . \n",
+        "The theory suggests that the theory of evolution is more likely to be influenced by the theory that the evolution of the evolution @-@ based theory was based on the theory 's theory of natural selection . \n"
+      ]
+    },
+    {
+      "id": "S4",
+      "mean": {
+        "distinct_1": 0.8009,
+        "distinct_2": 0.8983,
+        "repeated_ngram_frac": 0.0368,
+        "length": 23.75,
+        "content_word_rep": 0.2167,
+        "word_rep2": 0.1642,
+        "zlib_ratio": 0.9308
+      },
+      "texts": [
+        "The history of the United States . \n",
+        "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+        "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the two groups , the three groups of the four groups , and the three groups that are the two groups . The three groups are the two group groups , the four groups group , and the four groups groups . The four groups are the three groups group , the three group group , and three groups group",
+        "The city of the city . \n",
+        "According to the report,000th . \n",
+        "One of the most important of the early 20th century . \n",
+        "During the war,000th victory in the war . \n",
+        "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolutionary theory . \n"
+      ]
+    }
+  ]
+}

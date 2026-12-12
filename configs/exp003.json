@@ -1,0 +1,78 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-003",
+    "title": "Decoding repetition control re-scored with a non-tautological metric (no training)",
+    "status": "RUN 2026-12-12 — FAIL (see docs/experiments/EXP-003_RESULTS.md)",
+    "registration": "docs/experiments/EXP-003.md",
+    "changed_variables": [
+      "decoding_controls"
+    ],
+    "registered_on": "2026-12-12",
+    "follows": "EXP-002"
+  },
+  "frozen": {
+    "weights": "existing checkpoints only; never retrained or modified",
+    "eval_config": "configs/v0.2.json",
+    "eval_prompts": "evaluation/eval_prompts.json",
+    "decoding_base": "greedy (temperature 0), max_new_tokens from eval_prompts.json (80), seed 1337"
+  },
+  "checkpoints": {
+    "v0.2.0": {
+      "checkpoint_sha256": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e"
+    },
+    "EXP-001": {
+      "checkpoint_sha256": "29d59e7a27b93290cbb2dec6673abadd55a203216e0c413b79dac1e289bac511"
+    }
+  },
+  "settings": [
+    {
+      "id": "S0",
+      "repetition_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "role": "baseline / harness integrity"
+    },
+    {
+      "id": "S1",
+      "repetition_penalty": 1.1,
+      "no_repeat_ngram_size": 0
+    },
+    {
+      "id": "S2",
+      "repetition_penalty": 1.2,
+      "no_repeat_ngram_size": 0
+    },
+    {
+      "id": "S3",
+      "repetition_penalty": 1.0,
+      "no_repeat_ngram_size": 3
+    },
+    {
+      "id": "S4",
+      "repetition_penalty": 1.0,
+      "no_repeat_ngram_size": 4
+    }
+  ],
+  "primary_metric": "mean content_word_rep (shnu_llm.content_repetition_metrics), over the 8 eval prompts, full returned text",
+  "gates": {
+    "G0_harness_integrity": {
+      "S0_mean_repeated_ngram_frac": {
+        "v0.2.0": 0.0963,
+        "EXP-001": 0.5956
+      },
+      "abs_tol": 0.0005
+    },
+    "limit_rule": "L = 1.1 x mean content_word_rep of v0.2.0 under S0, measured in this run",
+    "G1_primary": "at least one of S1..S4 gives EXP-001 mean content_word_rep <= L",
+    "G2_guardrail_v0.2.0": "the setting selected by G1 gives v0.2.0 mean content_word_rep <= L",
+    "G3_weights": "checkpoint sha256 before == after",
+    "selection_rule": "first setting in listed order (S1..S4) satisfying G1 and G2"
+  },
+  "diagnostics_not_gated": [
+    "mean_repeated_ngram_frac",
+    "word_rep2",
+    "zlib_ratio",
+    "distinct_1",
+    "distinct_2"
+  ]
+}
