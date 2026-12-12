@@ -89,3 +89,7 @@ owner's checkpoints). Decoding controls added to `generate()` (default no-op). S
 Roadmap 4.1 done: SFT chat template + assistant-only loss masking (`src/shnu_llm/sft.py`), plan
 and pre-registered SFT gates (`docs/SFT_PLAN.md`). 127 tests pass. No model-quality number changed.
 All remaining roadmap items need the owner or a GPU.
+
+## Update 2026-12-12T0422Z (see `docs/cycles/2026-12-12T0422Z.md`)
+
+`shnu bundle` added (roadmap 1.10); roadmap Phase 2 IDs reconciled with real EXP-002..005. 149 tests pass. EXP-005 still waiting on GPU/Kaggle credentials. No model-quality number changed.
