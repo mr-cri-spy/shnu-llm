@@ -100,6 +100,34 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_bundle(args) -> int:
+    """Copy checkpoint + tokenizer into a bundle dir and write MANIFEST.json (sha256 + size).
+
+    Integrity only: this hashes what you give it. Weights are never committed to git.
+    """
+    import shutil
+    from .checkpoint_safety import build_bundle_manifest
+    if os.path.exists(os.path.join(args.out, "MANIFEST.json")) and not args.overwrite:
+        raise SystemExit("shnu: MANIFEST.json already exists in --out (use --overwrite)")
+    for p in (args.checkpoint_file, args.tokenizer):
+        if not os.path.isfile(p):
+            raise SystemExit(f"shnu: no such file: {p}")
+    name = os.path.basename(args.checkpoint_file)
+    os.makedirs(os.path.join(args.out, "checkpoints"), exist_ok=True)
+    os.makedirs(os.path.join(args.out, "tokenizer"), exist_ok=True)
+    shutil.copyfile(args.checkpoint_file, os.path.join(args.out, "checkpoints", name))
+    shutil.copyfile(args.tokenizer, os.path.join(args.out, "tokenizer", "shnu_bpe.json"))
+    man = build_bundle_manifest(args.out, dataset=args.dataset, checkpoints=[name],
+                                include_status=False)
+    ck = [e for e in man["files"] if e["arcname"].startswith("checkpoints/")]
+    if not ck or not ck[0].get("checkpoint_valid"):
+        raise SystemExit("shnu: checkpoint failed inspection (not a valid SHNU checkpoint); no manifest written")
+    with open(os.path.join(args.out, "MANIFEST.json"), "w") as f:
+        json.dump(man, f, indent=2)
+    print(json.dumps({"bundle": args.out, "files": len(man["files"])}))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="shnu", description="SHNU-LLM research model CLI "
                                 "(research model, not an assistant).")
@@ -137,6 +165,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-new-tokens-cap", type=int, default=256)
     s.add_argument("--label", default="unlabelled", help="shown in /health and responses, e.g. 'smoke-size, random-init'")
     s.set_defaults(fn=cmd_serve)
+    s = sub.add_parser("bundle", help="build a MANIFEST.json-hashed bundle from a checkpoint + tokenizer")
+    s.add_argument("--checkpoint-file", required=True)
+    s.add_argument("--tokenizer", required=True, help="tokenizer json (stored as tokenizer/shnu_bpe.json)")
+    s.add_argument("--out", required=True)
+    s.add_argument("--dataset", default="unspecified")
+    s.add_argument("--overwrite", action="store_true")
+    s.set_defaults(fn=cmd_bundle)
     return p
 
 
