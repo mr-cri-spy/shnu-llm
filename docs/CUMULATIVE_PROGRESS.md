@@ -71,3 +71,9 @@ changed; no v0.2.0 weights were available to the cycle.
 EXP-002 (decoding-side repetition control) registered with fixed gates, not run (needs the
 owner's checkpoints). Decoding controls added to `generate()` (default no-op). Scale plan +
 `scripts/estimate_compute.py` (estimates only). 116 tests pass. No model-quality number changed.
+
+## Update 2026-12-12T0020Z (see `docs/cycles/2026-12-12T0020Z.md`)
+
+Roadmap 4.1 done: SFT chat template + assistant-only loss masking (`src/shnu_llm/sft.py`), plan
+and pre-registered SFT gates (`docs/SFT_PLAN.md`). 127 tests pass. No model-quality number changed.
+All remaining roadmap items need the owner or a GPU.

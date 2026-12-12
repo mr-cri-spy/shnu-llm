@@ -121,8 +121,9 @@ Compute estimate (**estimate, not measurement**):
 
 ## Phase 4 — Instruction tuning (GPU)
 
-- [ ] **4.1 [CPU] SFT data plan:** permissively licensed instruction sets only (licence
+- [x] **4.1 [CPU] SFT data plan:** permissively licensed instruction sets only (licence
   recorded per source), chat template, loss-masking tests.
+  Done: `fde215d` (`docs/SFT_PLAN.md`, `src/shnu_llm/sft.py`, 13 tests; licences unverified — no dataset access in cycle).
 - [ ] **4.2 [GPU] SFT run** on the Phase-3 model → small chat-capable model.
 - [ ] **4.3 [GPU/CPU] Eval + safety checks:** fixed prompt suite incl. refusal/harm probes,
   recorded outputs, pre-registered pass criteria.
