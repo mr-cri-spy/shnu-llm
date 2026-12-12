@@ -86,11 +86,17 @@ def main():
     print(f"tokenizer: vocab={cfg.vocab_size}, roundtrip OK")
 
     stream = S.build_token_stream(tok, records, eos_id)
-    train_ids, val_ids = S.train_val_split(stream, val_ratio=0.02)
-    datasets = {
-        "train": S.PackedDataset(train_ids, cfg.block_size, device),
-        "val": S.PackedDataset(val_ids, cfg.block_size, device),
-    }
+    try:
+        train_ids, val_ids = S.train_val_split(stream, val_ratio=0.02)
+        datasets = {
+            "train": S.PackedDataset(train_ids, cfg.block_size, device),
+            "val": S.PackedDataset(val_ids, cfg.block_size, device),
+        }
+    except ValueError as e:
+        sys.exit(f"ERROR: corpus too small to train ({len(stream):,} tokens; "
+                 f"val_ratio=0.02, block_size={cfg.block_size}).\n  {e}\n"
+                 "Fix: raise --data-max-chars / use more data, or lower block_size in the config. "
+                 "The validation split needs at least block_size+2 tokens.")
     print(f"tokens: total={len(stream):,} train={len(train_ids):,} val={len(val_ids):,}")
 
     S.set_seed(cfg.seed)

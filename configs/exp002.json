@@ -1,0 +1,37 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-002",
+    "title": "Decoding-side repetition control on existing checkpoints (no training)",
+    "status": "REGISTERED / NOT RUN",
+    "registration": "docs/experiments/EXP-002.md",
+    "changed_variables": ["decoding_controls"],
+    "registered_on": "2026-12-11"
+  },
+  "frozen": {
+    "weights": "existing checkpoints only; never retrained or modified",
+    "eval_config": "configs/v0.2.json",
+    "eval_prompts": "evaluation/eval_prompts.json",
+    "decoding_base": "greedy (temperature 0), max_new_tokens from eval_prompts.json (80), seed 1337"
+  },
+  "checkpoints": {
+    "v0.2.0": {"checkpoint_sha256": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e", "recorded_mean_repeated_ngram_frac": 0.0963},
+    "EXP-001": {"recorded_mean_repeated_ngram_frac": 0.5956, "note": "checkpoint hash is recorded in docs/EVALUATION_v0.3_EXP-001.md on branch v0.3-exp001"}
+  },
+  "settings": [
+    {"id": "S0", "repetition_penalty": 1.0, "no_repeat_ngram_size": 0, "role": "baseline / harness integrity"},
+    {"id": "S1", "repetition_penalty": 1.1, "no_repeat_ngram_size": 0},
+    {"id": "S2", "repetition_penalty": 1.2, "no_repeat_ngram_size": 0},
+    {"id": "S3", "repetition_penalty": 1.0, "no_repeat_ngram_size": 3},
+    {"id": "S4", "repetition_penalty": 1.0, "no_repeat_ngram_size": 4}
+  ],
+  "gates": {
+    "repetition_limit": 0.10593,
+    "repetition_limit_derivation": "1.1 x 0.0963 (same limit as EXP-001 guardrail)",
+    "G0_harness_integrity": {"S0_v0.2.0_expected": 0.0963, "S0_EXP-001_expected": 0.5956, "abs_tol": 0.0005},
+    "G1_primary": "at least one of S1..S4 gives EXP-001 mean_repeated_ngram_frac <= repetition_limit",
+    "G2_guardrail_v0.2.0": "the setting selected by G1 gives v0.2.0 mean_repeated_ngram_frac <= repetition_limit",
+    "G3_guardrail_weights": "checkpoint sha256 before == after (weights untouched; decoding cannot change val loss/BPB)",
+    "selection_rule": "the first setting in listed order (S1..S4) satisfying G1 and G2"
+  }
+}

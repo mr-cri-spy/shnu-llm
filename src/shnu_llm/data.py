@@ -1,6 +1,8 @@
 """Dataset cleaning, tokenized packing, and train/val splitting."""
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import torch
 
@@ -30,7 +32,8 @@ def clean_records(records, min_chars: int = 1):
         if len(r.strip()) < min_chars:
             n_short += 1
             continue
-        h = hash(r)
+        # stable across processes (builtin hash() is salted per process)
+        h = hashlib.blake2b(r.encode("utf-8", "surrogatepass"), digest_size=16).digest()
         if h in seen:
             n_dup += 1
             continue
@@ -52,15 +55,27 @@ def build_token_stream(tok, records, eos_id: int):
 
 def train_val_split(token_ids: np.ndarray, val_ratio: float = 0.05):
     """Split the token stream into train/val with NO overlap (no leakage)."""
-    n_val = int(len(token_ids) * val_ratio)
-    train_ids = token_ids[:-n_val]
-    val_ids = token_ids[-n_val:]
-    return train_ids, val_ids
+    if not 0 < val_ratio < 1:
+        raise ValueError(f"val_ratio must be in (0, 1), got {val_ratio}")
+    n = len(token_ids)
+    n_val = int(n * val_ratio)
+    if n_val < 1 or n - n_val < 1:
+        raise ValueError(
+            f"Corpus too small to split: {n} tokens with val_ratio={val_ratio} "
+            f"gives {n_val} validation and {n - n_val} train tokens (need >=1 each)."
+        )
+    return token_ids[:n - n_val], token_ids[n - n_val:]
 
 
 class PackedDataset:
     """Serves contiguous (block_size+1) windows for causal LM training."""
     def __init__(self, token_ids: np.ndarray, block_size: int, device: str):
+        if len(token_ids) < block_size + 2:
+            raise ValueError(
+                f"Token stream too short for block_size={block_size}: got "
+                f"{len(token_ids)} tokens, need at least {block_size + 2}. "
+                "Use more data, a smaller block_size, or a smaller val_ratio."
+            )
         self.data = torch.from_numpy(token_ids.astype(np.int64))
         self.block_size = block_size
         self.device = device

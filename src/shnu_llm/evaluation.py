@@ -81,12 +81,16 @@ def context_length_test(model, cfg, device, lengths: Optional[list[int]] = None)
 
 @torch.no_grad()
 def evaluate_generation(model, tokenizer, cfg, device, prompts: list[str],
-                        max_new_tokens: int = 80, eos_id: Optional[int] = None) -> list[dict]:
+                        max_new_tokens: int = 80, eos_id: Optional[int] = None,
+                        repetition_penalty: float = 1.0,
+                        no_repeat_ngram_size: int = 0) -> list[dict]:
     """Deterministic greedy generation on a fixed prompt set, with repetition metrics."""
     results = []
     for p in prompts:
         text = sample_text(model, tokenizer, cfg, device, p, max_new_tokens,
-                           temperature=0.0, eos_id=eos_id)          # greedy = deterministic
+                           temperature=0.0, eos_id=eos_id,
+                           repetition_penalty=repetition_penalty,
+                           no_repeat_ngram_size=no_repeat_ngram_size)          # greedy = deterministic
         ids = tokenizer.encode(text).ids
         results.append({"prompt": p, "text": text, "repetition": repetition_metrics(ids)})
     return results

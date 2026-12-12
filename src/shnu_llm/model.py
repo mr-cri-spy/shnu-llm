@@ -31,10 +31,10 @@ def build_rope_cache(block_size: int, head_dim: int, theta: float, device, dtype
     return cos.to(dtype), sin.to(dtype)
 
 
-def apply_rope(x, cos, sin):
-    # x: (B, n_heads, T, head_dim)
+def apply_rope(x, cos, sin, offset: int = 0):
+    # x: (B, n_heads, T, head_dim); offset = absolute position of x[..., 0, :]
     T = x.size(2)
-    cos, sin = cos[:, :, :T, :], sin[:, :, :T, :]
+    cos, sin = cos[:, :, offset:offset + T, :], sin[:, :, offset:offset + T, :]
     x1, x2 = x[..., ::2], x[..., 1::2]
     rx1 = x1 * cos - x2 * sin
     rx2 = x1 * sin + x2 * cos
@@ -54,24 +54,37 @@ class CausalSelfAttention(nn.Module):
         self.o_proj = nn.Linear(self.n_heads * self.head_dim, cfg.d_model, bias=False)
         self.dropout = cfg.dropout
 
-    def forward(self, x, cos, sin):
+    def forward(self, x, cos, sin, past=None, offset: int = 0, use_cache: bool = False):
         B, T, C = x.shape
         q = self.q_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(B, T, self.n_kv_heads, self.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(B, T, self.n_kv_heads, self.head_dim).transpose(1, 2)
-        q = apply_rope(q, cos, sin)
-        k = apply_rope(k, cos, sin)
+        q = apply_rope(q, cos, sin, offset)
+        k = apply_rope(k, cos, sin, offset)
+        if past is not None:                                 # KV-cache: keys are stored post-RoPE
+            k = torch.cat([past[0], k], dim=2)
+            v = torch.cat([past[1], v], dim=2)
+        present = (k, v) if use_cache else None             # un-repeated KV heads
         if self.n_kv_heads != self.n_heads:                 # GQA: expand KV heads
             rep = self.n_heads // self.n_kv_heads
             k = k.repeat_interleave(rep, dim=1)
             v = v.repeat_interleave(rep, dim=1)
         # scaled dot-product attention with causal mask (PyTorch primitive)
-        y = F.scaled_dot_product_attention(
-            q, k, v, is_causal=True,
-            dropout_p=self.dropout if self.training else 0.0,
-        )
+        if past is None:
+            y = F.scaled_dot_product_attention(
+                q, k, v, is_causal=True,
+                dropout_p=self.dropout if self.training else 0.0,
+            )
+        else:
+            S = k.size(2)
+            mask = torch.ones(T, S, dtype=torch.bool, device=q.device).tril(diagonal=S - T)
+            y = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=mask,
+                dropout_p=self.dropout if self.training else 0.0,
+            )
         y = y.transpose(1, 2).contiguous().view(B, T, self.n_heads * self.head_dim)
-        return self.o_proj(y)
+        out = self.o_proj(y)
+        return (out, present) if use_cache else out
 
 
 class SwiGLU(nn.Module):
@@ -94,10 +107,14 @@ class Block(nn.Module):
         self.ffn_norm = RMSNorm(cfg.d_model)
         self.ffn = SwiGLU(cfg)
 
-    def forward(self, x, cos, sin):
-        x = x + self.attn(self.attn_norm(x), cos, sin)   # residual
+    def forward(self, x, cos, sin, past=None, offset: int = 0, use_cache: bool = False):
+        if use_cache:
+            a, present = self.attn(self.attn_norm(x), cos, sin, past, offset, True)
+        else:
+            a, present = self.attn(self.attn_norm(x), cos, sin), None
+        x = x + a                                        # residual
         x = x + self.ffn(self.ffn_norm(x))               # residual
-        return x
+        return (x, present) if use_cache else x
 
 
 class ShnuLM(nn.Module):
@@ -134,13 +151,22 @@ class ShnuLM(nn.Module):
                 self.cfg.block_size, self.cfg.head_dim, self.cfg.rope_theta, device, dtype)
         return self._cos, self._sin
 
-    def forward(self, idx, targets=None):
+    def forward(self, idx, targets=None, past_kv=None, use_cache: bool = False):
+        """Default call returns ``(logits, loss)``. With ``use_cache=True`` returns
+        ``(logits, loss, present_kv)``; ``past_kv`` is the per-layer list from a
+        previous call and ``idx`` then holds only the new tokens."""
         B, T = idx.shape
-        assert T <= self.cfg.block_size, "sequence longer than block_size"
+        offset = 0 if past_kv is None else past_kv[0][0].size(2)
+        assert offset + T <= self.cfg.block_size, "sequence longer than block_size"
         x = self.drop(self.tok_emb(idx))
         cos, sin = self._rope(x.device, x.dtype)
-        for block in self.blocks:
-            x = block(x, cos, sin)
+        present_kv = [] if use_cache else None
+        for i, block in enumerate(self.blocks):
+            if use_cache:
+                x, pr = block(x, cos, sin, None if past_kv is None else past_kv[i], offset, True)
+                present_kv.append(pr)
+            else:
+                x = block(x, cos, sin)
         x = self.norm_f(x)
         logits = self.lm_head(x)
         loss = None
@@ -148,6 +174,8 @@ class ShnuLM(nn.Module):
             loss = F.cross_entropy(
                 logits.view(-1, logits.size(-1)), targets.view(-1),
                 ignore_index=-100)
+        if use_cache:
+            return logits, loss, present_kv
         return logits, loss
 
     # ----- 10. PARAMETER COUNT -----
@@ -170,12 +198,34 @@ class ShnuLM(nn.Module):
     @torch.no_grad()
     def generate(self, idx, max_new_tokens: int, temperature: float = 1.0,
                  top_k: Optional[int] = None, top_p: Optional[float] = None,
-                 eos_id: Optional[int] = None):
+                 eos_id: Optional[int] = None, use_cache: bool = False,
+                 stop_fn=None, repetition_penalty: float = 1.0,
+                 no_repeat_ngram_size: int = 0):
+        """Autoregressive sampling. ``use_cache=True`` reuses per-layer K/V (exact
+        parity with the default path; see tests/test_kv_cache.py). Once the
+        sequence exceeds ``block_size`` it falls back to the sliding-window
+        re-encode, because RoPE positions restart at 0 for every window."""
         self.eval()
+        past = None
+        # Per-row EOS tracking: once a row emits eos_id it is finished and is
+        # padded with eos_id; generation stops when every row is finished.
+        finished = torch.zeros(idx.size(0), dtype=torch.bool, device=idx.device)
         for _ in range(max_new_tokens):
+            if stop_fn is not None and stop_fn():      # cooperative cancel (server timeouts)
+                break
             idx_cond = idx[:, -self.cfg.block_size:]
-            logits, _ = self(idx_cond)
+            if use_cache and idx.size(1) <= self.cfg.block_size:
+                if past is None:
+                    logits, _, past = self(idx_cond, use_cache=True)
+                else:
+                    logits, _, past = self(idx[:, -1:], past_kv=past, use_cache=True)
+            else:
+                past = None
+                logits, _ = self(idx_cond)
             logits = logits[:, -1, :]
+            if repetition_penalty != 1.0 or no_repeat_ngram_size > 0:
+                logits = apply_repetition_controls(logits.clone(), idx, repetition_penalty,
+                                                   no_repeat_ngram_size)
             if temperature <= 0:                        # greedy
                 next_id = torch.argmax(logits, dim=-1, keepdim=True)
             else:
@@ -193,7 +243,39 @@ class ShnuLM(nn.Module):
                         1, sorted_idx, sorted_logits)
                 probs = F.softmax(logits, dim=-1)
                 next_id = torch.multinomial(probs, num_samples=1)
+            if eos_id is not None:
+                next_id = torch.where(finished[:, None],
+                                      torch.full_like(next_id, eos_id), next_id)
+                finished = finished | (next_id[:, 0] == eos_id)
             idx = torch.cat([idx, next_id], dim=1)
-            if eos_id is not None and (next_id == eos_id).all():
+            if eos_id is not None and finished.all():
                 break
         return idx
+
+
+def apply_repetition_controls(logits, idx, repetition_penalty: float = 1.0,
+                              no_repeat_ngram_size: int = 0):
+    """Decoding-only repetition controls (EXP-002). Defaults (1.0 / 0) are no-ops.
+
+    - repetition_penalty (CTRL style): logits of tokens already in the sequence are divided
+      by the penalty if positive, multiplied if negative.
+    - no_repeat_ngram_size n>0: forbids any token that would complete an n-gram already
+      present in the sequence (set to -inf).
+    ``logits`` is [B, V]; ``idx`` is [B, T] (full history, not windowed).
+    """
+    if repetition_penalty != 1.0:
+        if repetition_penalty <= 0:
+            raise ValueError("repetition_penalty must be > 0")
+        seen = torch.zeros_like(logits, dtype=torch.bool).scatter_(1, idx, True)
+        pen = torch.where(logits > 0, logits / repetition_penalty, logits * repetition_penalty)
+        logits = torch.where(seen, pen, logits)
+    n = no_repeat_ngram_size
+    if n > 0 and idx.size(1) >= n:
+        for b in range(idx.size(0)):
+            seq = idx[b].tolist()
+            prefix = tuple(seq[len(seq) - (n - 1):]) if n > 1 else ()
+            banned = {seq[i + n - 1] for i in range(len(seq) - n + 1)
+                      if tuple(seq[i:i + n - 1]) == prefix}
+            if banned:
+                logits[b, list(banned)] = -float("inf")
+    return logits

@@ -1,0 +1,9 @@
+{
+  "note": "smoke-size random-init model; regression gate only",
+  "tolerance": {
+    "val_loss": 0.01,
+    "repeated_ngram_frac": 0.05
+  },
+  "val_loss": 5.57228,
+  "repeated_ngram_frac": 0.9815
+}
