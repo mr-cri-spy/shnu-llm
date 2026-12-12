@@ -1,0 +1,118 @@
+{
+  "label": "EXP-001",
+  "device": "cpu",
+  "sha256_before": "29d59e7a27b93290cbb2dec6673abadd55a203216e0c413b79dac1e289bac511",
+  "sha256_after": "29d59e7a27b93290cbb2dec6673abadd55a203216e0c413b79dac1e289bac511",
+  "results": [
+    {
+      "id": "S0",
+      "mean": {
+        "distinct_1": 0.2748,
+        "distinct_2": 0.3625,
+        "repeated_ngram_frac": 0.5956,
+        "length": 85.375,
+        "content_word_rep": 0.7214,
+        "word_rep2": 0.67,
+        "zlib_ratio": 0.3012
+      },
+      "texts": [
+        "The history of the United States is a very important part of the history of the United States.\nThe history of the United States is a very important part of the history of the United States. It is a very important part of the history of the United States. It is a very important part of the history of the United States. It is a very important part of the history of the United States. It",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the world\u2019s largest producer of oil. The oil industry was the world\u2019s largest producer of oil. The oil industry was the world\u2019s largest producer of oil. The oil industry was the world\u2019s largest producer",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is a virus that is spread by the virus by the virus. It is a virus that is spread by the virus by the virus.\nThe virus is a virus that is spread by the virus by the virus.\nThe virus is a virus that is spread by the virus by the virus.\nThe",
+        "The city of Tulsa is home to the largest and most populous city in the world.\nThe city is home to the largest and most populous city in the world. The city is home to the largest and most populous city in the world. The city is home to the largest and most populous city in the world. The city is home to the largest and most populous city in",
+        "According to the report, the number of people who have been diagnosed with a heart attack is about 1.5 times higher than the national average.\nThe report also states that the number of people who have been diagnosed with a heart attack is about 1.5 times higher than the national average.\nThe report also states that the number of people who have been diagnosed with a heart attack is about 1.5 times",
+        "One of the most important things in the world is to be able to do things that are not easy to do.\nThese are the things that we need to do in order to get the best out of the world.\nThese are the things that we need to do in order to get the best out of the world.\nThese are the things that we need to do in order to get",
+        "During the war, the U.S. Army was able to use the new Army of the Potomac to defend the area.\nThe U.S. Army was able to use the new Army of the Potomac to defend the area. The Army of the Potomac was able to use the Army of the Potomac to defend the area. The Army of Potomac was able to",
+        "The theory suggests that the brain is a part of the brain that is responsible for the development of the brain.\nThe brain is the brain that controls the brain, and the brain that controls the brain. The brain is the brain that controls the brain, and the brain that controls the brain. The brain is the brain that controls the brain. The brain is the brain that controls the brain. The brain is the"
+      ]
+    },
+    {
+      "id": "S1",
+      "mean": {
+        "distinct_1": 0.4456,
+        "distinct_2": 0.5974,
+        "repeated_ngram_frac": 0.334,
+        "length": 85.375,
+        "content_word_rep": 0.5547,
+        "word_rep2": 0.4412,
+        "zlib_ratio": 0.4325
+      },
+      "texts": [
+        "The history of the United States is a very important part of our history.\nIn the past, we have been able to see the history of the United States in the past. We have been able to see the history of the United States in the past and the history of the United States in the past.\nWe have been able to see the history of the United States in the past.\nT",
+        "In the early years of the 19th century, the United States was a major center for the development of the American Indian economy.\nThe American Indian Company was founded in 1835 by the American Indian Company and was the first Indian company to be established in the United States. The company was founded in 1839 by the American Indian Company, which was founded in 1838 by the American Indian Company. The company was",
+        "Scientists have discovered that the virus is a form of the virus that causes the virus to spread.\nThe virus is a virus that can be transmitted through the bloodstream, and it is a virus that can cause a variety of diseases. The virus is a virus that can be transmitted by means of a virus called the HCV virus.\nAnother virus that can be transmitted by means of",
+        "The city of Tulsa is home to the largest and most populous city in the world.\nThe city is also home to the largest and most populous city in the world, with a population of over 1 million people. The city is home to the largest and most populous city in the world.\nThe city is home to the largest and most populous city in the world. It",
+        "According to the report, the number of people who have been diagnosed with a heart attack is about 1.5 times higher than the national average.\nThe National Institute for Health Statistics (NIH) estimates that the number of people who have had a heart attack has increased by 2.5 times since the age of 50. The NIH estimates that the number of people who have had a heart attack has",
+        "One of the most important things in life is that it can be done.\nThese are the steps that you need to take to help yourself and others in your life.\n- Get a good night\u2019s sleep.\n- Be aware of your surroundings.\n- Be aware of your surroundings.\n- Be aware of your surroundings.\n- Be aware of your surroundings.",
+        "During the war, the U.S. Army was able to use its own equipment and equipment to provide the necessary equipment.\nThe U.S. Army was able to use its own equipment and equipment in the event of a major battle. The U.S. Army was able to use its own equipment and equipment to supply the equipment and equipment needed for the war. The U.S. Army was able",
+        "The theory suggests that the brain is a part of the brain, and that the brain is a part of the brain.\nAs a result, the brain is a part of the brain that controls the brain\u2019s function. The brain is a part of the brain that controls the brain, and it is the part of the brain that controls the brain.\nIn addition to the brain, the brain"
+      ]
+    },
+    {
+      "id": "S2",
+      "mean": {
+        "distinct_1": 0.607,
+        "distinct_2": 0.8007,
+        "repeated_ngram_frac": 0.1252,
+        "length": 85.375,
+        "content_word_rep": 0.3279,
+        "word_rep2": 0.2188,
+        "zlib_ratio": 0.5456
+      },
+      "texts": [
+        "The history of the United States is a very important part of our history.\nIn the past, we have been able to see that the United States was a nation that had no political power and that it was a country that had no political power. The United States was a nation that had no political power but was a nation that had no political power. It was a nation that had no political power.\n",
+        "In the early years of the 19th century, the United States was a major center for the development of the American Indian economy.\nThe first settlers in the area were the Indians who settled in the region during the late 1800s and early 1900s. The first settlers arrived in the area in the mid-1900s. In the early 20th century, the Native Americans began to move from the area",
+        "Scientists have discovered that the virus is a form of the virus that causes it to spread.\nThe virus is also known as the \"smaller\" virus, which is a type of viruses that cause the virus to spread through the body and can be transmitted by means of a virus called the \"bottom line\". The virus is a virus that has been transmitted from person to person",
+        "The city of Tulsa is home to the largest and most populous city in the world.\nIn addition, the city has a large population of more than 1 million people. The city is also home to the largest number of residents in the United States. In 2010, the city was ranked as the second-largest city in the nation by the World Health Organization (WHO).",
+        "According to the report, the number of people who have been diagnosed with a heart attack is about 1.5 times higher than that of a person who has had an abnormally high risk of developing a heart attack.\nThe study was conducted by the National Heart and Lung Association (NHAA) in collaboration with the American Heart Association (AHA) and the American Heart Association (AHA).",
+        "One of the most important things in life is that it can be done.\nThese are some of the most common problems that people with ADHD have to deal with. They include:\n- The ability to control your body and mind, which can lead to a variety of health issues including:\n- Anxiety and depression\n- Ailments such as diabetes or obesity\n-",
+        "During the war, the U.S. Army was able to use its own equipment and equipment to provide a better way of protecting the enemy from German forces.\nThe U.S. Army also had a number of smaller units that were capable of supporting the Allied forces in the area. The U.S. Army was able to capture the city of New York City by using its own equipment and equipment. In",
+        "The theory suggests that the brain is a part of the brain, and that it is a part of the brain.\nAs a result, the brain is a part of the brain\u2019s natural system. The brain is composed of two parts: the brain and the brain. The brain is composed of three parts: the brain, the brain, and the brain. The brain is composed of four parts:"
+      ]
+    },
+    {
+      "id": "S3",
+      "mean": {
+        "distinct_1": 0.5136,
+        "distinct_2": 0.8088,
+        "repeated_ngram_frac": 0.0,
+        "length": 85.375,
+        "content_word_rep": 0.3668,
+        "word_rep2": 0.2042,
+        "zlib_ratio": 0.5532
+      },
+      "texts": [
+        "The history of the United States is a very important part of the history of American history.\nThe United States was the first nation to be recognized as a nation by the United Nations. The United States, the United Kingdom, and the United Arab Emirates, the world\u2019s first to be established, were the first nations to recognize the United. The U.S. was the only nation to",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the first to be established in the United Kingdom. The first oil companies were established in England in the early 20th century. The company was founded in the late 19th and early 2020s.\nIn addition to the oil industry, the company has a",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is spread through the blood stream through the body, and it is spread via the blood. The virus is transmitted through the liver, and the blood is transported through the brain.\nIn the United States, the virus has been transmitted by the human body, but it is not spread by humans.\nA",
+        "The city of Tulsa is home to the largest and most populous city in the world.\nThe Tulsi City is the largest city in Tulsidas, and the largest in the country. The city is the second largest city and the third largest in Tulare County. The Tulsin City is home of the Tulsicas, the largest of the city. The town",
+        "According to the report, the number of people who have been diagnosed with a heart attack is about 1.5 times higher than the national average.\nThe report also states that the number is about 2.5, and that the numbers are about 1,000.\nAccidental death rates are about 2,001.\nIn the United States, the death rate is about 3.5%",
+        "One of the most important things in the world is to be able to do things that are not easy to do.\nThese are the things that we need to do in order to get the best out of the world.\nWe need to be aware of the importance of the people who are in the right place.\nIf you are a member of the community, you need to know the importance and importance",
+        "During the war, the U.S. Army was able to use the new Army of the Potomac to defend the area.\nThe U.N. Army\u2019s first major offensive in the war was the Battle of the Bulge. The U.K.\u2013President War of the Pacific War\u2014was a major battle in the Pacific. The battle was",
+        "The theory suggests that the brain is a part of the brain that is responsible for the development of the disease.\nThe brain is the brain\u2019s primary functioning system. It is the body\u2014the brain\u2122s primary functions\u2013 and the brain. It\u2018s the brain, the brain and the body. It also plays a role in the development and"
+      ]
+    },
+    {
+      "id": "S4",
+      "mean": {
+        "distinct_1": 0.4592,
+        "distinct_2": 0.7107,
+        "repeated_ngram_frac": 0.1337,
+        "length": 85.375,
+        "content_word_rep": 0.4367,
+        "word_rep2": 0.302,
+        "zlib_ratio": 0.5004
+      },
+      "texts": [
+        "The history of the United States is a very important part of the history of the American people.\nThe history is a very interesting part of the story. The history of the U.S. is a very different story. The story of the United Nations is a very complex story. The United States is the only one that has been in the history of American history. The United Nations is the only nation that",
+        "In the early years of the 19th century, the United States was the world\u2019s largest producer of oil.\nThe oil industry was the world's largest producer. The oil industry was a major contributor to the world\u2122s oil industry. The oil production was the world 's largest producer, and the world' was the world leader in oil production.\nThis was",
+        "Scientists have discovered that the virus is a virus that is spread by the virus.\nThe virus is a protein that is found in the blood of the human body. It is a protein found in the brain that is responsible for the development of the disease.\nThis protein is a protein which is found in all parts of the body. It has been found in the liver, kidneys, and kid",
+        "The city of Tulsa is home to the largest and most populous city in the world.\nThe city is home to a number of large cities, such as Tulsa, Tulsa and Tulsa. The city is home of the Tulsa City Council, which is responsible for the city\u2019s economic development.\nThis is the largest city in the state",
+        "According to the report, the number of people who have been diagnosed with a heart attack is about 1.5 times higher than the national average.\nThe report also states that the number of Americans who have been treated with a heart disease is about 1,000,000.\nThis is a very high number of people with a heart condition.\nThere are many reasons why people with a stroke",
+        "One of the most important things in the world is to be able to do things that are not easy to do.\nThese are the things that we need to do in order to get the best out of the world.\nThere are many things that we can do in order for ourselves to get the right out of the way.\nThis is the way we can do things that we",
+        "During the war, the U.S. Army was able to use the new Army of the Potomac to defend the area.\nThe U.S Navy was able to deploy its new Army of Northern Virginia to the area. The U.S Army was able, in turn, to deploy its own forces to the area, and the U.N. Army was unable to deploy its forces to the region",
+        "The theory suggests that the brain is a part of the brain that is responsible for the development of the brain.\nThe brain is the brain that controls the brain, and the brain that control the brain. The brain is the part of the body that controls the function of the brain, the brain, or the brain. It is the brain which controls the brain and the brain. This is the brain where the brain"
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "experiment": {
     "id": "EXP-003",
     "title": "Decoding repetition control re-scored with a non-tautological metric (no training)",
-    "status": "REGISTERED / NOT RUN",
+    "status": "RUN 2026-12-12 — FAIL (see docs/experiments/EXP-003_RESULTS.md)",
     "registration": "docs/experiments/EXP-003.md",
     "changed_variables": [
       "decoding_controls"
