@@ -97,6 +97,9 @@ experiment. Thresholds are never edited after results exist.
 > EXP-002 (decoding grid, PASS-tautological), EXP-003 (content-word rescore, FAIL), EXP-004
 > (unlikelihood fine-tune, FAIL on G1), EXP-005 registered, awaiting GPU (Kaggle credentials absent).
 > Items below are renamed "Q-" to avoid clashing with those IDs.
+- [ ] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
+  Registration done on CPU: `docs/experiments/EXP-006.md` + `configs/exp006.json` + `tests/test_exp006_registration.py`
+  (registered 2026-12-12T0820Z, NOT RUN; needs Kaggle credentials / GPU).
 - [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable).
 - [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable).
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001

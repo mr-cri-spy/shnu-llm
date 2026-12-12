@@ -97,3 +97,7 @@ All remaining roadmap items need the owner or a GPU.
 ## Update 2026-12-12T0422Z (see `docs/cycles/2026-12-12T0422Z.md`)
 
 `shnu bundle` added (roadmap 1.10); roadmap Phase 2 IDs reconciled with real EXP-002..005. 149 tests pass. EXP-005 still waiting on GPU/Kaggle credentials. No model-quality number changed.
+
+## Update 2026-12-12T0820Z (see `docs/cycles/2026-12-12T0820Z.md`)
+
+EXP-006 (v0.2.0 + decayed continued CE training, v0.2.1 candidate) registered with fixed gates (BPB ≤ 1.040343, repetition ≤ 0.10593, EOS-banned content_word_rep ≤ 0.6562); NOT RUN, needs GPU. 154 tests pass. No model-quality number changed.
