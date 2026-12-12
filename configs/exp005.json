@@ -3,7 +3,7 @@
   "experiment": {
     "id": "EXP-005",
     "title": "Unlikelihood fine-tune of v0.2.0, 10x scale with LR decay (controlled, GPU train / CPU eval)",
-    "status": "REGISTERED / NOT RUN",
+    "status": "RUN 2026-12-12 — FAIL on G1 (see docs/experiments/EXP-005_RESULTS.md)",
     "registration": "docs/experiments/EXP-005.md",
     "registered_on": "2026-12-12",
     "follows": "EXP-004",

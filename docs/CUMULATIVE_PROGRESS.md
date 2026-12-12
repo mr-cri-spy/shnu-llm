@@ -43,6 +43,10 @@ FAIL: best EXP-001 content-word repetition 0.3279 (penalty 1.2) vs limit 0.2501;
 
 FAIL on the primary gate: long-range repetition (EOS banned) 0.5791 vs control 0.6528 (−11 %, needed −20 %); val loss within 1 % of control. Visibly breaks the copy-loop in samples. Next: scaled GPU run / sequence-level UL. See `docs/experiments/EXP-004_RESULTS.md`.
 
+## EXP-005 — unlikelihood at 10× scale, Kaggle T4 (run 2026-12-12)
+
+FAIL on G1: with LR decay the control itself cut repetition to 0.6105 and UL only reached 0.5867 (−3.9 % vs control). Token-level UL not carried forward. By-product: the decayed control fine-tune beat v0.2.0 on val loss (3.1799 vs 3.1848) and repetition — candidate for a registered EXP-006. 0.78 GPU-h used. See `docs/experiments/EXP-005_RESULTS.md`.
+
 ## Roadmap
 
 **The executable roadmap is now `docs/ROADMAP.md`** (phases 0–5 with measurable gates, owner
