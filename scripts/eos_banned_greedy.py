@@ -2,6 +2,7 @@
 """Post-hoc diagnostic: greedy generation with the EOS token banned, so both models must write
 the full max_new_tokens. Tests whether v0.2.0's low repetition comes from stopping early.
 Usage: python scripts/eos_banned_greedy.py <dir with run/tokenizer, v020/checkpoints, exp001/>"""
+import json, os, sys, torch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import shnu_llm as S
 K = sys.argv[1]
