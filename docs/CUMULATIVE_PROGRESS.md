@@ -101,3 +101,7 @@ All remaining roadmap items need the owner or a GPU.
 ## Update 2026-12-12T0820Z (see `docs/cycles/2026-12-12T0820Z.md`)
 
 EXP-006 (v0.2.0 + decayed continued CE training, v0.2.1 candidate) registered with fixed gates (BPB ≤ 1.040343, repetition ≤ 0.10593, EOS-banned content_word_rep ≤ 0.6562); NOT RUN, needs GPU. 154 tests pass. No model-quality number changed.
+
+## Update 2026-12-12T1623Z (see `docs/cycles/2026-12-12T1623Z.md`)
+
+Static tests for the EXP-006 runner and Kaggle kernel. 157 tests pass. EXP-006 still NOT RUN (needs GPU/Kaggle credentials). No model-quality number changed.
