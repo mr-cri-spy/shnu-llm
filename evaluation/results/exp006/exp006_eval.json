@@ -1,0 +1,90 @@
+{
+  "val_tokens": 1181773,
+  "val_utf8_bytes": 5203841,
+  "tokens_per_byte": 0.22709629291133224,
+  "weights_sha256": {
+    "v0.2.0": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e",
+    "candidate": "cac63c9303993c9f4ee1e8a17300a93a01f948f902311da81d0d2700206acf35"
+  },
+  "v0.2.0": {
+    "perplexity": {
+      "val_loss": 3.175355,
+      "perplexity": 23.9353,
+      "train_loss": 3.013783,
+      "eval_iters": 100
+    },
+    "mean_repeated_ngram_frac": 0.0963,
+    "eos_banned": {
+      "content_word_rep": 0.6907,
+      "repeated_ngram_frac": 0.5315,
+      "distinct_2": 0.3971,
+      "length": 88.25
+    },
+    "samples_harness": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \n",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \n",
+      "According to the report,000th . \n",
+      "One of the most important of the early 20th century . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \n"
+    ],
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the American Society of Civil Engineers and the American Society of Civil Engineers . \nistle was a member of the American Society of Civil Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \nistle was a member of the American Society of Engineers and the American Society of Engineers . \n",
+      "In the early years of the game , and the game was released in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and the first to be released in the United States . \nistle was released in the United Kingdom in March 2006 , and in the United States in March 2006 . \nistle was the first game to be released in the United Kingdom , and was the",
+      "Scientists have discovered that the most important of the three are the two major groups of the three groups , the two groups of the three groups , the two groups of the three groups , and the two groups of the three groups of the three groups , the two groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups of the three groups",
+      "The city of the city . \nistle is a popular tourist destination , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is a popular destination for tourists , and is a popular destination for tourists . \nistle is also popular in the city , and is a popular destination for tourists . \nistle is also popular in the city , and",
+      "According to the report,000th . \nistle was a member of the Board of Trustees of the Trustees of the Trustees of the Trustees of the Trustees . \nistle was a member of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trustees of the Trust",
+      "One of the most important of the early 20th century . \nistle was the first to use the term \" the English word \" in the English language , and the term \" the English word \" was used in the English language . \nistle was used in the English language in the 19th century , and in the 19th century , the term was used in English . \nistle was used in the English language in the 19",
+      "During the war,000th victory in the war . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Distinguished Service Order ( DSO ) for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for his actions during the Battle of the Somme . \nistle was awarded the Military Cross for",
+      "The theory suggests that the theory of evolution is more likely to be influenced by the theory of evolution . \nistle , a theory that has been proposed by the University of California , Berkeley , and the University of California , Berkeley , which has been proposed as a way of identifying the theory of evolution . \nistle , a professor of the University of California , Berkeley , has suggested that evolution is a form of evolution , and"
+    ],
+    "bpb": 1.040344,
+    "eval_wall_s": 602.9
+  },
+  "candidate": {
+    "perplexity": {
+      "val_loss": 3.17083,
+      "perplexity": 23.8273,
+      "train_loss": 3.007704,
+      "eval_iters": 100
+    },
+    "mean_repeated_ngram_frac": 0.0225,
+    "eos_banned": {
+      "content_word_rep": 0.5977,
+      "repeated_ngram_frac": 0.4924,
+      "distinct_2": 0.4487,
+      "length": 88.625
+    },
+    "samples_harness": [
+      "The history of the United States . \n",
+      "In the early years of the game , and the game was released in the United States in November 2010 . \n",
+      "Scientists have discovered that the system is not a system of data , but rather a system of data that is not related to the system . \n",
+      "The city of the city . \n",
+      "According to the report,000th issue . \n",
+      "One of the most important and most important of the early 20th century . \n",
+      "During the war,000th victory in the war . \n",
+      "The theory suggests that the theory of evolution is not the same as the theory of evolution . \n"
+    ],
+    "samples_eos_banned": [
+      "The history of the United States . \nistle was a member of the American Society of Civil Rights ( ANA ) , and was a member of the American Association of State Highway and Transportation Officials ( ANA ) . He was a member of the ANA 's ANA , and was a member of the ANA 's ANA . He was a member of the ANA 's ANA ,",
+      "In the early years of the game , and the game was released in the United States in November 2010 . \nistle was released in North America on November 1 , 2011 , and in Europe on November 1 , 2011 . \nistle was released in North America on November 1 , 2011 , in Europe on November 1 , 2011 , and in the United Kingdom on November 1 , 2011 . \nistle was released in Europe on November 1",
+      "Scientists have discovered that the system is not a system of data , but rather a system of data that is not related to the system . \nistle is a system of data that is not related to the system , but is a system of data that is not related to the system . \nistle is a system of data that is not related to the system , but is a system of data that is not related to the system",
+      "The city of the city . \nistle is a popular place for the local people to worship in the city . \nistle is a popular place for worshippers to worship the city . \nistle is a popular place for worshippers to worship in the city . \nistle is a popular place for worshippers to worship in the city . \nistle is a popular place for worshippers to worship in the city . \nistle",
+      "According to the report,000th issue . \nistle was a member of the board of directors of the American Association of State Highway and Transportation Officials ( AASHO ) , and was a member of the board of directors of the AASHO . He was also a member of the AASHO 's board of directors of the AASHO . \nistle was a member of the A",
+      "One of the most important and most important of the early 20th century . \nistle was the first to use the word \" noun \" in English , and the first to use the word \" noun \" in English . \nistle was first used in the 19th century by the English poet William Shakespeare , who used it in his poem The Old English Poets ( 1818 ) . \nistle was also used in the",
+      "During the war,000th victory in the war . \nistle was awarded the Distinguished Service Medal for his actions during the Battle of the Bulge . \nistle was awarded the Distinguished Service Medal for his actions during the battle . \nistle was awarded the Distinguished Service Medal for his actions during the battle . \nistle was awarded the Distinguished Service Medal for his actions during the battle . \nistle was awarded the Distinguished Service Medal",
+      "The theory suggests that the theory of evolution is not the same as the theory of evolution . \nistle theory is the most widely accepted theory of evolution . \nistle theory is the most widely accepted theory of evolution , and is the most widely accepted theory of evolution . \nistle theory is the most widely accepted theory of evolution , and is the most widely accepted theory of evolution . \nistle theory is the most widely accepted theory of"
+    ],
+    "bpb": 1.038861,
+    "eval_wall_s": 489.8
+  },
+  "verdict": {
+    "G0": true,
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "PASS": true
+  }
+}

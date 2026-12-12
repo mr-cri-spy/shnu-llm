@@ -1,0 +1,68 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-006",
+    "title": "v0.2.0 + decayed continued CE training (v0.2.1 candidate)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-006.md",
+    "registered_on": "2026-12-12",
+    "follows": "EXP-005",
+    "changed_variables": [
+      "continued CE training with LR decay (no auxiliary loss)"
+    ]
+  },
+  "base_checkpoint": {
+    "name": "v0.2.0",
+    "sha256": "9b472cf1dd4d56f893d12d58fcf68fa8a22f41458bbb71d45d030dd867cdcf7e"
+  },
+  "data": {
+    "train": {
+      "file": "wikitext103_train_v16000.npy",
+      "sha256": "8b5ec7cf9c41f482fe425403dcebd6508921feb1e04c244f3242b23e4e923124"
+    },
+    "val": {
+      "file": "wikitext103_val_v16000.npy",
+      "sha256": "058b710795d4a8dd6b7655a635eda645d7009b2112cccd53e7712783e5eddcb8"
+    },
+    "source": "Kaggle dataset kirancrispy/shnu-llm-v02 (the v0.2.0 streams)"
+  },
+  "finetune": {
+    "steps": 1000,
+    "batch_size": 32,
+    "block_size": 512,
+    "tokens_per_arm": 16384000,
+    "optimizer": "AdamW(0.9, 0.95), weight_decay 0.1, grad_clip 1.0",
+    "precision": "fp32",
+    "lr_peak": 3e-05,
+    "lr_min": 3e-06,
+    "warmup_steps": 50,
+    "lr_schedule": "linear warmup 0->peak over 50 steps, cosine to lr_min",
+    "seed": 2026,
+    "batch_sampling": "uniform random windows, torch.Generator(seed) on CPU; identical across arms",
+    "hardware": "Kaggle GPU (private kernel); code cloned at the registration commit"
+  },
+  "arms": {
+    "v0.2.0": {
+      "steps": 0
+    },
+    "candidate": {
+      "alpha": 0.0
+    }
+  },
+  "eval": {
+    "where": "CPU, evaluation/evaluate.py full val + EOS-banned content_word_rep probe",
+    "primary": "full-val BPB and harness repetition vs v0.2.0"
+  },
+  "gates": {
+    "G0_harness": "v0.2.0 reproduces BPB 1.040343 (+-1e-4), repetition 0.0963 (+-0.0005), EOS-banned content_word_rep 0.6907 (+-0.0005)",
+    "G1_quality": "candidate BPB <= 1.040343",
+    "G2_guardrail": "candidate harness repetition <= 0.10593",
+    "G3_effect": "candidate EOS-banned content_word_rep <= 0.6562",
+    "verdict": "PASS iff G0 and G1 and G2 and G3",
+    "numeric": {
+      "bpb_max": 1.040343,
+      "repetition_max": 0.10593,
+      "eosbanned_max": 0.6562
+    }
+  }
+}
