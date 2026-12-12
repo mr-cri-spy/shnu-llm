@@ -109,3 +109,7 @@ EXP-006 (v0.2.0 + decayed continued CE training, v0.2.1 candidate) registered wi
 ## Update 2026-12-12T1623Z (see `docs/cycles/2026-12-12T1623Z.md`)
 
 Static tests for the EXP-006 runner and Kaggle kernel. 157 tests pass. EXP-006 still NOT RUN (needs GPU/Kaggle credentials). No model-quality number changed.
+
+## Update 2026-12-12T2020Z (see `docs/cycles/2026-12-12T2020Z.md`)
+
+Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiments/EXP-006_RESULTS.md`). Added a verified pickle-free loader for safetensors exports (`shnu ... --export`). 169 tests pass. No model-quality number changed. Remaining items need GPU/Kaggle credentials or the owner (v0.2.1 tag/publish).

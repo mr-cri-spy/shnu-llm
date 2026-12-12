@@ -21,7 +21,7 @@ Legend: **[CPU]** autonomous on CPU · **[GPU]** needs GPU (owner decision, see 
   sampled (top-k/top-p) output, including an early-EOS stop, is `torch.equal` to a verbatim
   copy of the pre-fix algorithm; and `sample_text` passes a `(1, T)` tensor.
   Done: `5f2d1ff`.
-- [ ] **0b [OWNER] Merge PR #4 into `main`** (owner action; cycles never merge).
+- [x] **0b [OWNER] Merge PR #4 into `main`.** Done by owner (PRs #4..#8 merged; main = 96ecbdd at 2026-12-12T2020Z).
 
 ## Phase 1 — Production software (CPU, autonomous)
 
@@ -83,6 +83,11 @@ produced here is evidence about v0.2.0 quality.
   (round-trip verify, refuses overwrite / junk checkpoint / missing file).
   Done: `54ac20d`.
 
+- [x] **1.11 [CPU] Pickle-free verified loader for safetensors exports** (`shnu {info,generate,eval,serve} --export DIR`;
+  `inference.verify_export/load_export` check `export_manifest.json` sha256 of weights/config/tokenizer before reading).
+  Gate: `pytest tests/test_load_export.py` (clean exact-logit round trip; tampered weights/config, missing manifest,
+  missing entry, wrong pin all refuse; CLI generate/info). Done: see cycle 2026-12-12T2020Z.
+
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
 Each experiment = registration doc (`docs/experiments/EXP-00N.md`) + config + fixed
@@ -97,9 +102,9 @@ experiment. Thresholds are never edited after results exist.
 > EXP-002 (decoding grid, PASS-tautological), EXP-003 (content-word rescore, FAIL), EXP-004
 > (unlikelihood fine-tune, FAIL on G1), EXP-005 registered, awaiting GPU (Kaggle credentials absent).
 > Items below are renamed "Q-" to avoid clashing with those IDs.
-- [ ] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
-  Registration done on CPU: `docs/experiments/EXP-006.md` + `configs/exp006.json` + `tests/test_exp006_registration.py`
-  (registered 2026-12-12T0820Z, NOT RUN; needs Kaggle credentials / GPU).
+- [x] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
+  Registered `8df4725`, run by the owner-side Kaggle kernel: PASS G0-G3 (`docs/experiments/EXP-006_RESULTS.md`, commit `fd480b3`;
+  BPB 1.038861 vs 1.040343, repetition 0.0225). v0.2.1 tag/publish are owner actions (5.1/5.2).
 - [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable).
 - [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable).
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
