@@ -81,7 +81,7 @@ produced here is evidence about v0.2.0 quality.
 - [x] **1.10 [CPU] `shnu bundle`**: build a MANIFEST-hashed bundle from a checkpoint + tokenizer
   so owner-supplied weights can enter the verified loader. Gate: `pytest tests/test_cli.py`
   (round-trip verify, refuses overwrite / junk checkpoint / missing file).
-  Done: see commit in `docs/cycles/` report of 2026-12-12T0420Z.
+  Done: `54ac20d`.
 
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
