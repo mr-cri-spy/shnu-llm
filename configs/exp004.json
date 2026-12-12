@@ -3,7 +3,7 @@
   "experiment": {
     "id": "EXP-004",
     "title": "Unlikelihood fine-tuning of v0.2.0 against long-range repetition (controlled)",
-    "status": "REGISTERED / NOT RUN",
+    "status": "RUN 2026-12-12 — FAIL on G1 (see docs/experiments/EXP-004_RESULTS.md)",
     "registration": "docs/experiments/EXP-004.md",
     "registered_on": "2026-12-12",
     "changed_variables": ["training_objective: + alpha * token-level unlikelihood"]
