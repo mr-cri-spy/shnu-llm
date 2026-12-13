@@ -130,3 +130,38 @@ def dedup_paragraphs(records, min_chars: int = 40):
                  chars_in=n_chars, removed_dup_chars=n_dup_chars,
                  records_dropped=n_dropped_rec, records_kept=len(kept))
     return kept, stats
+
+
+def mix_token_streams(streams, weights, total_tokens: int, seed: int = 1337, chunk: int = 512):
+    """Deterministically interleave token streams by weight (EXP-009 treatment).
+
+    ``streams`` is a list of 1-D integer numpy arrays, ``weights`` the target
+    token fractions (normalised). Each stream is consumed in order, in
+    ``chunk``-token blocks, cycling if it is shorter than its quota. A seeded
+    RNG decides which stream supplies each block, so the result is reproducible.
+    Returns (mixed_array_of_exactly_total_tokens, stats_dict).
+    """
+    if len(streams) != len(weights) or not streams:
+        raise ValueError("streams and weights must be non-empty and equal length")
+    if any(w < 0 for w in weights) or sum(weights) <= 0:
+        raise ValueError("weights must be non-negative with positive sum")
+    if any(len(s) == 0 for s in streams):
+        raise ValueError("empty stream")
+    p = np.asarray(weights, dtype="float64")
+    p = p / p.sum()
+    rng = np.random.default_rng(seed)
+    pos = [0] * len(streams)
+    taken = [0] * len(streams)
+    out, n = [], 0
+    while n < total_tokens:
+        k = int(rng.choice(len(streams), p=p))
+        s = streams[k]
+        take = min(chunk, total_tokens - n)
+        idx = (pos[k] + np.arange(take)) % len(s)
+        out.append(np.asarray(s)[idx])
+        pos[k] = (pos[k] + take) % len(s)
+        taken[k] += take
+        n += take
+    mixed = np.concatenate(out)
+    return mixed, dict(total=int(n), per_stream=taken,
+                       fractions=[t / n for t in taken])

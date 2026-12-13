@@ -119,3 +119,4 @@ Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiment
 
 ## 2026-12-13T0420Z
 - Added `data.dedup_paragraphs` and registered EXP-008 exact-paragraph dedup (not run, GPU needed). Tests: 175 pass. See `docs/cycles/2026-12-13T0420Z.md`.
+- Added `data.mix_token_streams` and registered EXP-009 90/10 WikiText/FineWeb-Edu mix (not run, GPU needed). Tests: 180 pass. See `docs/cycles/2026-12-13T0821Z.md`.

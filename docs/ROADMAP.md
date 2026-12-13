@@ -108,7 +108,7 @@ experiment. Thresholds are never edited after results exist.
 - [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable). Registered as EXP-008 (`docs/experiments/EXP-008.md`, `configs/exp008.json`, `data.dedup_paragraphs` + tests) in cycle 2026-12-13T0420Z; run needs GPU, still open.
 - [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open.
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
-  FAIL, repetition 0.5956 vs limit 0.10593, cause not established).
+  FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open.
 
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
