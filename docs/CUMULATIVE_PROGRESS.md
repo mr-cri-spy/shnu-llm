@@ -120,3 +120,7 @@ Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiment
 ## 2026-12-13T0420Z
 - Added `data.dedup_paragraphs` and registered EXP-008 exact-paragraph dedup (not run, GPU needed). Tests: 175 pass. See `docs/cycles/2026-12-13T0420Z.md`.
 - Added `data.mix_token_streams` and registered EXP-009 90/10 WikiText/FineWeb-Edu mix (not run, GPU needed). Tests: 180 pass. See `docs/cycles/2026-12-13T0821Z.md`.
+
+## Cycle 2026-12-13T1223Z
+
+Added `scripts/preflight_experiments.py` (static readiness check of registered-not-run EXP-007/008/009: OK). 182 tests pass. No training; GPU path still the blocker. See `docs/cycles/2026-12-13T1223Z.md`.
