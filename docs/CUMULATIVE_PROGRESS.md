@@ -113,3 +113,6 @@ Static tests for the EXP-006 runner and Kaggle kernel. 157 tests pass. EXP-006 s
 ## Update 2026-12-12T2020Z (see `docs/cycles/2026-12-12T2020Z.md`)
 
 Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiments/EXP-006_RESULTS.md`). Added a verified pickle-free loader for safetensors exports (`shnu ... --export`). 169 tests pass. No model-quality number changed. Remaining items need GPU/Kaggle credentials or the owner (v0.2.1 tag/publish).
+
+## 2026-12-13T0020Z
+- Added label-smoothing option (default off, bit-identical) and registered EXP-007 (not run, GPU needed). Tests: 171 pass. See `docs/cycles/2026-12-13T0020Z.md`.

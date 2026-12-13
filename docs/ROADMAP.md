@@ -106,7 +106,7 @@ experiment. Thresholds are never edited after results exist.
   Registered `8df4725`, run by the owner-side Kaggle kernel: PASS G0-G3 (`docs/experiments/EXP-006_RESULTS.md`, commit `fd480b3`;
   BPB 1.038861 vs 1.040343, repetition 0.0225). v0.2.1 tag/publish are owner actions (5.1/5.2).
 - [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable).
-- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable).
+- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open.
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
   FAIL, repetition 0.5956 vs limit 0.10593, cause not established).
 
