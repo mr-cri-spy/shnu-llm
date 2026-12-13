@@ -116,3 +116,6 @@ Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiment
 
 ## 2026-12-13T0020Z
 - Added label-smoothing option (default off, bit-identical) and registered EXP-007 (not run, GPU needed). Tests: 171 pass. See `docs/cycles/2026-12-13T0020Z.md`.
+
+## 2026-12-13T0420Z
+- Added `data.dedup_paragraphs` and registered EXP-008 exact-paragraph dedup (not run, GPU needed). Tests: 175 pass. See `docs/cycles/2026-12-13T0420Z.md`.
