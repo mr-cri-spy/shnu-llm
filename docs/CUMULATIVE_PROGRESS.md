@@ -124,3 +124,6 @@ Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiment
 ## Cycle 2026-12-13T1223Z
 
 Added `scripts/preflight_experiments.py` (static readiness check of registered-not-run EXP-007/008/009: OK). 182 tests pass. No training; GPU path still the blocker. See `docs/cycles/2026-12-13T1223Z.md`.
+
+## Cycle 2026-12-13T1620Z
+Added fixed safety prompt suite SAFETY-001 and scorer (roadmap 4.3 CPU part); 185 tests pass. No GPU, no model results.

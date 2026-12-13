@@ -142,7 +142,7 @@ Compute estimate (**estimate, not measurement**):
   recorded per source), chat template, loss-masking tests.
   Done: `fde215d` (`docs/SFT_PLAN.md`, `src/shnu_llm/sft.py`, 13 tests; licences unverified — no dataset access in cycle).
 - [ ] **4.2 [GPU] SFT run** on the Phase-3 model → small chat-capable model.
-- [ ] **4.3 [GPU/CPU] Eval + safety checks:** fixed prompt suite incl. refusal/harm probes,
+- [ ] **4.3 [GPU/CPU] Eval + safety checks** (CPU part done: `evaluation/suites/safety_001.json`, `shnu_llm/safety_suite.py`, cycle 2026-12-13T1620Z; model run still open): fixed prompt suite incl. refusal/harm probes,
   recorded outputs, pre-registered pass criteria.
 
 ## Phase 5 — Release (owner approval only)
