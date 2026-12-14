@@ -1,0 +1,41 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-008",
+    "title": "exact paragraph dedup of train stream",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-008.md",
+    "registered_on": "2026-12-13",
+    "changed_variables": [
+      "train records deduplicated with data.dedup_paragraphs(min_chars=40)"
+    ]
+  },
+  "base_recipe": "configs/v0.2.json",
+  "data": {
+    "train": {
+      "file": "wikitext103_train_v16000.npy",
+      "sha256": "8b5ec7cf9c41f482fe425403dcebd6508921feb1e04c244f3242b23e4e923124"
+    },
+    "val": {
+      "file": "wikitext103_val_v16000.npy",
+      "sha256": "058b710795d4a8dd6b7655a635eda645d7009b2112cccd53e7712783e5eddcb8"
+    },
+    "source": "Kaggle dataset kirancrispy/shnu-llm-v02 (the v0.2.0 streams)"
+  },
+  "train": {
+    "dedup_paragraphs_min_chars": 40
+  },
+  "gates": {
+    "G0_bpb": [
+      1.040343,
+      0.0001
+    ],
+    "G0_rep": [
+      0.0963,
+      0.0005
+    ],
+    "G1_bpb_max": 1.045545,
+    "G2_rep_max": 0.10593,
+    "G3_rep_max": 0.09149
+  }
+}

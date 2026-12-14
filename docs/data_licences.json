@@ -1,0 +1,60 @@
+{
+  "checked_utc": "2026-12-14T21:42:37Z",
+  "method": "huggingface_hub.HfApi().dataset_info(repo).card_data['license'] (declared metadata)",
+  "datasets": [
+    {
+      "repo": "Salesforce/wikitext",
+      "use": "v0.2.0 pretraining; v0.2.1 fine-tune (wikitext-103-raw-v1)",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "last_modified": "2024-01-04 16:49:18+00:00",
+      "card_licence": [
+        "cc-by-sa-3.0",
+        "gfdl"
+      ],
+      "expected": [
+        "cc-by-sa-3.0",
+        "gfdl"
+      ],
+      "match": true
+    },
+    {
+      "repo": "HuggingFaceFW/fineweb-edu",
+      "use": "EXP-001 (run); EXP-009 (registered, not run)",
+      "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+      "last_modified": "2025-07-11 20:16:53+00:00",
+      "card_licence": [
+        "odc-by"
+      ],
+      "expected": [
+        "odc-by"
+      ],
+      "match": true
+    },
+    {
+      "repo": "OpenAssistant/oasst1",
+      "use": "SFT candidate (docs/SFT_PLAN.md)",
+      "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+      "last_modified": "2023-05-02 13:21:21+00:00",
+      "card_licence": [
+        "apache-2.0"
+      ],
+      "expected": [
+        "apache-2.0"
+      ],
+      "match": true
+    },
+    {
+      "repo": "databricks/databricks-dolly-15k",
+      "use": "SFT candidate (docs/SFT_PLAN.md)",
+      "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+      "last_modified": "2023-06-30 18:34:13+00:00",
+      "card_licence": [
+        "cc-by-sa-3.0"
+      ],
+      "expected": [
+        "cc-by-sa-3.0"
+      ],
+      "match": true
+    }
+  ]
+}

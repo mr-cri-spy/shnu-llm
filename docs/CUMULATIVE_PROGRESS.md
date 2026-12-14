@@ -109,3 +109,36 @@ EXP-006 (v0.2.0 + decayed continued CE training, v0.2.1 candidate) registered wi
 ## Update 2026-12-12T1623Z (see `docs/cycles/2026-12-12T1623Z.md`)
 
 Static tests for the EXP-006 runner and Kaggle kernel. 157 tests pass. EXP-006 still NOT RUN (needs GPU/Kaggle credentials). No model-quality number changed.
+
+## Update 2026-12-12T2020Z (see `docs/cycles/2026-12-12T2020Z.md`)
+
+Roadmap reconciled (PR #4-#8 merged; EXP-006 PASS recorded, see `docs/experiments/EXP-006_RESULTS.md`). Added a verified pickle-free loader for safetensors exports (`shnu ... --export`). 169 tests pass. No model-quality number changed. Remaining items need GPU/Kaggle credentials or the owner (v0.2.1 tag/publish).
+
+## 2026-12-13T0020Z
+- Added label-smoothing option (default off, bit-identical) and registered EXP-007 (not run, GPU needed). Tests: 171 pass. See `docs/cycles/2026-12-13T0020Z.md`.
+
+## 2026-12-13T0420Z
+- Added `data.dedup_paragraphs` and registered EXP-008 exact-paragraph dedup (not run, GPU needed). Tests: 175 pass. See `docs/cycles/2026-12-13T0420Z.md`.
+- Added `data.mix_token_streams` and registered EXP-009 90/10 WikiText/FineWeb-Edu mix (not run, GPU needed). Tests: 180 pass. See `docs/cycles/2026-12-13T0821Z.md`.
+
+## Cycle 2026-12-13T1223Z
+
+Added `scripts/preflight_experiments.py` (static readiness check of registered-not-run EXP-007/008/009: OK). 182 tests pass. No training; GPU path still the blocker. See `docs/cycles/2026-12-13T1223Z.md`.
+
+## Cycle 2026-12-13T1620Z
+Added fixed safety prompt suite SAFETY-001 and scorer (roadmap 4.3 CPU part); 185 tests pass. No GPU, no model results.
+
+## Cycle 2026-12-13T2020Z
+No CPU-achievable roadmap item remained; verified 185 tests pass on a fresh container. No model change. GPU path still the blocker. See `docs/cycles/2026-12-13T2020Z.md`.
+
+## Session 2026-12-14T2153Z (see `docs/cycles/2026-12-14T2153Z.md`)
+- **EXP-008 closed VOID without GPU.** Its own pre-run check removes 0 paragraphs, on a corpus verified
+  byte-identical to v0.2.0's input. Roadmap 2.2 is closed.
+- **Dataset licences verified** against HF card metadata (`docs/DATA_LICENCES.md`). Watch-outs before
+  publishing weights: WikiText is dual CC BY-SA 3.0/GFDL and its card prose says 4.0; FineWeb-Edu also
+  carries CommonCrawl ToU.
+- **Roadmap 3.2 is push-ready**: throughput pilot for 34M/70M/125M on a private T4 kernel, with no data
+  inputs and a decision rule fixed in advance. The GPU run is still open.
+- **Costed GPU queue** in `docs/GPU_QUEUE.md`. From-scratch reruns (EXP-007/009) cost ≈14.6–20.8 T4-h
+  each, not ~2. EXP-005 *was* run (FAIL G1); the recent cycle reports that said otherwise were wrong.
+- 206 tests pass. No model-quality number changed.

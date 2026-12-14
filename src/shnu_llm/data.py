@@ -93,3 +93,75 @@ class PackedDataset:
         else:
             x, y = x.to(self.device), y.to(self.device)
         return x, y
+
+
+def dedup_paragraphs(records, min_chars: int = 40):
+    """Remove exact-duplicate paragraphs across a corpus (EXP-008 treatment).
+
+    A paragraph is a blank-line-separated block after ``clean_text`` and
+    ``strip()``. Only paragraphs with at least ``min_chars`` characters are
+    deduplicated (short headings/boilerplate are kept). The first occurrence is
+    kept; later occurrences are dropped. Records left with no text are dropped.
+    Deterministic and order-preserving. Returns (kept_list, stats_dict).
+    """
+    seen = set()
+    kept = []
+    n_par = n_dup_par = n_dup_chars = n_chars = n_dropped_rec = 0
+    for r in records:
+        out = []
+        for p in clean_text(r).split("\n\n"):
+            s = p.strip()
+            n_par += 1
+            n_chars += len(s)
+            if len(s) >= min_chars:
+                h = hashlib.blake2b(s.encode("utf-8", "surrogatepass"), digest_size=16).digest()
+                if h in seen:
+                    n_dup_par += 1
+                    n_dup_chars += len(s)
+                    continue
+                seen.add(h)
+            out.append(p)
+        text = "\n\n".join(out)
+        if text.strip():
+            kept.append(text)
+        else:
+            n_dropped_rec += 1
+    stats = dict(paragraphs_in=n_par, removed_dup_paragraphs=n_dup_par,
+                 chars_in=n_chars, removed_dup_chars=n_dup_chars,
+                 records_dropped=n_dropped_rec, records_kept=len(kept))
+    return kept, stats
+
+
+def mix_token_streams(streams, weights, total_tokens: int, seed: int = 1337, chunk: int = 512):
+    """Deterministically interleave token streams by weight (EXP-009 treatment).
+
+    ``streams`` is a list of 1-D integer numpy arrays, ``weights`` the target
+    token fractions (normalised). Each stream is consumed in order, in
+    ``chunk``-token blocks, cycling if it is shorter than its quota. A seeded
+    RNG decides which stream supplies each block, so the result is reproducible.
+    Returns (mixed_array_of_exactly_total_tokens, stats_dict).
+    """
+    if len(streams) != len(weights) or not streams:
+        raise ValueError("streams and weights must be non-empty and equal length")
+    if any(w < 0 for w in weights) or sum(weights) <= 0:
+        raise ValueError("weights must be non-negative with positive sum")
+    if any(len(s) == 0 for s in streams):
+        raise ValueError("empty stream")
+    p = np.asarray(weights, dtype="float64")
+    p = p / p.sum()
+    rng = np.random.default_rng(seed)
+    pos = [0] * len(streams)
+    taken = [0] * len(streams)
+    out, n = [], 0
+    while n < total_tokens:
+        k = int(rng.choice(len(streams), p=p))
+        s = streams[k]
+        take = min(chunk, total_tokens - n)
+        idx = (pos[k] + np.arange(take)) % len(s)
+        out.append(np.asarray(s)[idx])
+        pos[k] = (pos[k] + take) % len(s)
+        taken[k] += take
+        n += take
+    mixed = np.concatenate(out)
+    return mixed, dict(total=int(n), per_stream=taken,
+                       fractions=[t / n for t in taken])

@@ -21,7 +21,7 @@ Legend: **[CPU]** autonomous on CPU · **[GPU]** needs GPU (owner decision, see 
   sampled (top-k/top-p) output, including an early-EOS stop, is `torch.equal` to a verbatim
   copy of the pre-fix algorithm; and `sample_text` passes a `(1, T)` tensor.
   Done: `5f2d1ff`.
-- [ ] **0b [OWNER] Merge PR #4 into `main`** (owner action; cycles never merge).
+- [x] **0b [OWNER] Merge PR #4 into `main`.** Done by owner (PRs #4..#8 merged; main = 96ecbdd at 2026-12-12T2020Z).
 
 ## Phase 1 — Production software (CPU, autonomous)
 
@@ -83,6 +83,11 @@ produced here is evidence about v0.2.0 quality.
   (round-trip verify, refuses overwrite / junk checkpoint / missing file).
   Done: `54ac20d`.
 
+- [x] **1.11 [CPU] Pickle-free verified loader for safetensors exports** (`shnu {info,generate,eval,serve} --export DIR`;
+  `inference.verify_export/load_export` check `export_manifest.json` sha256 of weights/config/tokenizer before reading).
+  Gate: `pytest tests/test_load_export.py` (clean exact-logit round trip; tampered weights/config, missing manifest,
+  missing entry, wrong pin all refuse; CLI generate/info). Done: see cycle 2026-12-12T2020Z.
+
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
 Each experiment = registration doc (`docs/experiments/EXP-00N.md`) + config + fixed
@@ -97,13 +102,16 @@ experiment. Thresholds are never edited after results exist.
 > EXP-002 (decoding grid, PASS-tautological), EXP-003 (content-word rescore, FAIL), EXP-004
 > (unlikelihood fine-tune, FAIL on G1), EXP-005 registered, awaiting GPU (Kaggle credentials absent).
 > Items below are renamed "Q-" to avoid clashing with those IDs.
-- [ ] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
-  Registration done on CPU: `docs/experiments/EXP-006.md` + `configs/exp006.json` + `tests/test_exp006_registration.py`
-  (registered 2026-12-12T0820Z, NOT RUN; needs Kaggle credentials / GPU).
-- [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable).
-- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable).
+- [x] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
+  Registered `8df4725`, run by the owner-side Kaggle kernel: PASS G0-G3 (`docs/experiments/EXP-006_RESULTS.md`, commit `fd480b3`;
+  BPB 1.038861 vs 1.040343, repetition 0.0225). v0.2.1 tag/publish are owner actions (5.1/5.2).
+- [x] **2.2 Q-dedup: deduplication** of the training stream (single variable). Registered as EXP-008 (`docs/experiments/EXP-008.md`, `configs/exp008.json`, `data.dedup_paragraphs` + tests) in cycle 2026-12-13T0420Z.
+  **Closed VOID without a GPU run (2026-12-14):** the registration's own section-3 CPU pre-run check removes 0 paragraphs
+  (WikiText-103 rows are single paragraphs; v0.2.0's record-level dedup already removed 10,298 exact duplicates).
+  `docs/experiments/EXP-008_RESULTS.md`, `evaluation/results/exp008/premeasure.json`, `scripts/exp008_premeasure.py`.
+- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
-  FAIL, repetition 0.5956 vs limit 0.10593, cause not established).
+  FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
 
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
@@ -111,8 +119,9 @@ Target: ~125M-parameter model on FineWeb-Edu-class data at ~20 tokens/param ≈ 
 
 Compute estimate (**estimate, not measurement**):
 - Input: 8,731.8 tokens/s at 33,890,816 params on one T4 (v0.2.0 throughput as supplied by
-  the owner brief; the repo docs themselves show 9,940.6 tok/s pilot and ~9,400 tok/s
-  v0.2.0 — `docs/TRAINING_PLAN.md`, `docs/FINAL_REPORT.md`).
+  the owner brief; the repo docs themselves show 9,940.6 tok/s v0.2 pilot (bf16) and ~9,400 tok/s
+  from the v0.1 run (same 34M architecture, fp16) — `docs/TRAINING_PLAN.md`, `docs/FINAL_REPORT.md`;
+  measured on Kaggle T4 in EXP-006: 12,466.9 tok/s, fp32 batch 32 — `docs/GPU_QUEUE.md`).
 - Assumption: throughput ∝ 1/params (FLOPs/token ≈ 6N), same precision and efficiency;
   ignores the attention term and any change in utilisation/memory limits (a 125M model at
   block 512 may need a smaller micro-batch or gradient checkpointing, which would be
@@ -128,6 +137,9 @@ Compute estimate (**estimate, not measurement**):
   Done: `5cf6941` (`docs/SCALE_PLAN.md`).
 - [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
   tokens/s, peak VRAM, no NaN, recorded in `docs/`.
+  **Push-ready (2026-12-14):** protocol + pre-fixed decision rule `docs/experiments/PILOT-3.2.md`,
+  `configs/scale_70m.json`/`scale_125m.json`, `scripts/pilot_throughput.py`, private T4 kernel
+  `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`. GPU run still open.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
   limits vs the best small model.
 
@@ -137,7 +149,7 @@ Compute estimate (**estimate, not measurement**):
   recorded per source), chat template, loss-masking tests.
   Done: `fde215d` (`docs/SFT_PLAN.md`, `src/shnu_llm/sft.py`, 13 tests; licences unverified — no dataset access in cycle).
 - [ ] **4.2 [GPU] SFT run** on the Phase-3 model → small chat-capable model.
-- [ ] **4.3 [GPU/CPU] Eval + safety checks:** fixed prompt suite incl. refusal/harm probes,
+- [ ] **4.3 [GPU/CPU] Eval + safety checks** (CPU part done: `evaluation/suites/safety_001.json`, `shnu_llm/safety_suite.py`, cycle 2026-12-13T1620Z; model run still open): fixed prompt suite incl. refusal/harm probes,
   recorded outputs, pre-registered pass criteria.
 
 ## Phase 5 — Release (owner approval only)

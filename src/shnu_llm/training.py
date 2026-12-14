@@ -116,7 +116,7 @@ def _emit(status_cb, event: str, **kw):
 def train(model, datasets, cfg: ShnuConfig, device: str,
           resume_from: Optional[str] = None, verbose: bool = True,
           tokenizer=None, eos_id=None, sample_prompt="\n", keep_last_checkpoints: int = 2,
-          status_cb=None):
+          status_cb=None, label_smoothing: float = 0.0):
     os.makedirs(os.path.join(cfg.out_dir, "checkpoints"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "samples"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "logs"), exist_ok=True)
@@ -172,7 +172,8 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         for _ in range(cfg.grad_accum_steps):
             x, y = datasets["train"].get_batch(cfg.batch_size, gen)
             with ctx:
-                _, loss = model(x, y)
+                # label smoothing applies to the TRAIN loss only; val/eval stay unsmoothed
+                _, loss = model(x, y, label_smoothing=label_smoothing)
                 loss = loss / cfg.grad_accum_steps
             scaler.scale(loss).backward()
             loss_accum += loss.item()

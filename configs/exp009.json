@@ -1,0 +1,34 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-009",
+    "title": "90/10 WikiText-103 / FineWeb-Edu token mix",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-009.md",
+    "registered_on": "2026-12-13",
+    "changed_variables": [
+      "train token stream mixed 0.9/0.1 WikiText-103/FineWeb-Edu via data.mix_token_streams"
+    ]
+  },
+  "base_recipe": "configs/v0.2.json",
+  "data": {
+    "val": {
+      "file": "wikitext103_val_v16000.npy",
+      "sha256": "058b710795d4a8dd6b7655a635eda645d7009b2112cccd53e7712783e5eddcb8"
+    },
+    "fineweb_edu_train_sha256": "TO_BE_RECORDED_IN_RUN_LOG_BEFORE_TRAINING"
+  },
+  "train": {
+    "mix_weights": [0.9, 0.1],
+    "mix_seed": 1337,
+    "mix_chunk": 512
+  },
+  "gates": {
+    "G0_bpb": [1.040343, 0.0001],
+    "G0_rep": [0.0963, 0.0005],
+    "G1_bpb_max": 1.045545,
+    "G2_rep_max": 0.10593,
+    "G3_rep_max": 0.09149,
+    "G4_fineweb_fraction": [0.10, 0.02]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "experiment": "EXP-008",
+  "measurement": "registration section 3 (pre-run, report-only)",
+  "measured_utc": "2026-12-14T21:40:31Z",
+  "source": {
+    "hf_dataset": "Salesforce/wikitext",
+    "config": "wikitext-103-raw-v1",
+    "streaming": false,
+    "hf_revision_sha_at_measurement": "b08601e04326c79dfdd32d625aee71d232d685c3"
+  },
+  "raw_records": 1165029,
+  "raw_text_sha256": "1f9f77ec26e7477b7bf3c80c72a2e365749731f3b41b81af08ef16d29a4c0c80",
+  "scope": "all records (train+val); upper bound on the train-only treatment",
+  "clean_records_stats": {
+    "records_in": 1165029,
+    "kept": 766109,
+    "removed_empty": 0,
+    "removed_short": 388622,
+    "removed_dup": 10298
+  },
+  "records_after_clean": 766109,
+  "record_chars_after_clean": 520144709,
+  "records_with_multiple_paragraphs": 0,
+  "dedup_paragraphs_stats": {
+    "paragraphs_in": 766109,
+    "removed_dup_paragraphs": 0,
+    "chars_in": 517846336,
+    "removed_dup_chars": 0,
+    "records_dropped": 0,
+    "records_kept": 766109
+  },
+  "records_after_dedup": 766109,
+  "distinct_duplicated_paragraphs": 0,
+  "duplicate_examples": [],
+  "removed_char_fraction_upper_bound": 0.0,
+  "void_per_registration": true
+}

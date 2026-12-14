@@ -107,3 +107,50 @@ def load_bundle(bundle_dir: str, cfg: ShnuConfig, device: str = "cpu",
     model = ShnuLM(cfg).to(device)
     model.load_state_dict(ck["model"])
     return model.eval(), tok, manifest
+
+
+EXPORT_FILES = ("model.safetensors", "config.json", "tokenizer.json")
+
+
+def verify_export(export_dir: str, expected_manifest_sha256: Optional[str] = None) -> dict:
+    """Verify a ``scripts/export_hf.py`` folder against its ``export_manifest.json``
+    (sha256 of model.safetensors, config.json, tokenizer.json) before reading any of it."""
+    mpath = os.path.join(export_dir, "export_manifest.json")
+    if not os.path.isfile(mpath):
+        raise BundleError(f"no export_manifest.json in {export_dir}: refusing to load unverifiable export")
+    if expected_manifest_sha256 and sha256_file(mpath) != expected_manifest_sha256:
+        raise BundleError("export_manifest.json sha256 does not match the pinned value")
+    try:
+        manifest = json.load(open(mpath))
+    except ValueError as e:
+        raise BundleError(f"export_manifest.json is not valid JSON: {e}")
+    outs = manifest.get("outputs") or {}
+    for name in EXPORT_FILES:
+        p = os.path.join(export_dir, name)
+        if name not in outs:
+            raise BundleError(f"export manifest does not list {name}")
+        if not os.path.isfile(p):
+            raise BundleError(f"manifest lists {name} but it is missing")
+        if sha256_file(p) != outs[name]:
+            raise BundleError(f"sha256 mismatch for {name} (file modified or corrupt)")
+    return manifest
+
+
+def load_export(export_dir: str, expected_manifest_sha256: Optional[str] = None,
+                device: str = "cpu") -> Tuple[ShnuLM, object, ShnuConfig, dict]:
+    """Verify, then load a safetensors export (no pickle involved) -> (model, tokenizer, cfg, manifest)."""
+    from safetensors.torch import load_file
+    manifest = verify_export(export_dir, expected_manifest_sha256)
+    try:
+        cfg = ShnuConfig(**json.load(open(os.path.join(export_dir, "config.json"))))
+    except (TypeError, ValueError) as e:
+        raise BundleError(f"config.json is not a valid ShnuConfig: {e}")
+    tok = load_tokenizer(os.path.join(export_dir, "tokenizer.json"))
+    if tok.get_vocab_size() != cfg.vocab_size:
+        raise BundleError(f"tokenizer vocab {tok.get_vocab_size()} != config vocab_size {cfg.vocab_size}")
+    model = ShnuLM(cfg)
+    missing, unexpected = model.load_state_dict(
+        load_file(os.path.join(export_dir, "model.safetensors")), strict=False)
+    if unexpected or [k for k in missing if k != "lm_head.weight"]:
+        raise BundleError(f"weights do not match architecture: missing={missing} unexpected={unexpected}")
+    return model.to(device).eval(), tok, cfg, manifest

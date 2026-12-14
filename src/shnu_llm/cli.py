@@ -23,6 +23,15 @@ def _load_cfg(path: str):
 def _bundle(args):
     from .inference import BundleError, load_bundle, verify_bundle
     from .tokenizer import load_tokenizer
+    if getattr(args, "export", None):
+        from .inference import load_export
+        try:
+            model, tok, cfg, man = load_export(args.export, args.manifest_sha256)
+        except BundleError as e:
+            raise SystemExit(f"shnu: refusing to load export: {e}")
+        return cfg, model, tok, man
+    if not args.bundle:
+        raise SystemExit("shnu: one of --bundle or --export is required")
     cfg = _load_cfg(args.config)
     try:
         verify_bundle(args.bundle, None, args.manifest_sha256)         # integrity first
@@ -50,6 +59,13 @@ def cmd_info(args) -> int:
             raise SystemExit(f"shnu: bundle verification failed: {e}")
         info["bundle"] = {"verified": True, "files": [
             {k: e.get(k) for k in ("arcname", "size_bytes", "sha256", "step")} for e in man["files"]]}
+    if getattr(args, "export", None):
+        from .inference import BundleError, verify_export
+        try:
+            man = verify_export(args.export, args.manifest_sha256)
+        except BundleError as e:
+            raise SystemExit(f"shnu: export verification failed: {e}")
+        info["export"] = {"verified": True, "outputs": man.get("outputs"), "n_params": man.get("n_params")}
     print(json.dumps(info, indent=2))
     return 0
 
@@ -136,7 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     def common(sp, bundle_required):
         sp.add_argument("--config", default="configs/v0.2.json")
-        sp.add_argument("--bundle", required=bundle_required, help="verified run-bundle directory (MANIFEST.json)")
+        sp.add_argument("--bundle", required=False, help="verified run-bundle directory (MANIFEST.json)")
+        sp.add_argument("--export", default=None, help="safetensors export folder from scripts/export_hf.py (pickle-free; export_manifest.json verified)")
         sp.add_argument("--manifest-sha256", default=None, help="pin MANIFEST.json hash (authenticity)")
         sp.add_argument("--checkpoint", default=None, help="checkpoint arcname, default highest step")
 

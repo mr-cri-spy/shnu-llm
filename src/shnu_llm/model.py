@@ -151,7 +151,8 @@ class ShnuLM(nn.Module):
                 self.cfg.block_size, self.cfg.head_dim, self.cfg.rope_theta, device, dtype)
         return self._cos, self._sin
 
-    def forward(self, idx, targets=None, past_kv=None, use_cache: bool = False):
+    def forward(self, idx, targets=None, past_kv=None, use_cache: bool = False,
+                label_smoothing: float = 0.0):
         """Default call returns ``(logits, loss)``. With ``use_cache=True`` returns
         ``(logits, loss, present_kv)``; ``past_kv`` is the per-layer list from a
         previous call and ``idx`` then holds only the new tokens."""
@@ -173,7 +174,7 @@ class ShnuLM(nn.Module):
         if targets is not None:
             loss = F.cross_entropy(
                 logits.view(-1, logits.size(-1)), targets.view(-1),
-                ignore_index=-100)
+                ignore_index=-100, label_smoothing=label_smoothing)
         if use_cache:
             return logits, loss, present_kv
         return logits, loss
