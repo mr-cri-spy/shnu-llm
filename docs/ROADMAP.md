@@ -105,7 +105,10 @@ experiment. Thresholds are never edited after results exist.
 - [x] **2.1b [GPU-run] EXP-006 v0.2.1 candidate** (v0.2.0 + decayed continued CE training; EXP-005 by-product).
   Registered `8df4725`, run by the owner-side Kaggle kernel: PASS G0-G3 (`docs/experiments/EXP-006_RESULTS.md`, commit `fd480b3`;
   BPB 1.038861 vs 1.040343, repetition 0.0225). v0.2.1 tag/publish are owner actions (5.1/5.2).
-- [ ] **2.2 [GPU] Q-dedup: deduplication** of the training stream (single variable). Registered as EXP-008 (`docs/experiments/EXP-008.md`, `configs/exp008.json`, `data.dedup_paragraphs` + tests) in cycle 2026-12-13T0420Z; run needs GPU, still open.
+- [x] **2.2 Q-dedup: deduplication** of the training stream (single variable). Registered as EXP-008 (`docs/experiments/EXP-008.md`, `configs/exp008.json`, `data.dedup_paragraphs` + tests) in cycle 2026-12-13T0420Z.
+  **Closed VOID without a GPU run (2026-12-14):** the registration's own section-3 CPU pre-run check removes 0 paragraphs
+  (WikiText-103 rows are single paragraphs; v0.2.0's record-level dedup already removed 10,298 exact duplicates).
+  `docs/experiments/EXP-008_RESULTS.md`, `evaluation/results/exp008/premeasure.json`, `scripts/exp008_premeasure.py`.
 - [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open.
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
   FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open.
