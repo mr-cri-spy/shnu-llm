@@ -32,9 +32,11 @@ dedup over single-paragraph records has nothing left to remove. The measurement 
 (train and val), which is an upper bound for the registered train-only treatment.
 
 ## Limitations
-- The HF revision used for v0.2.0 (prepared around 2026-09-15) is not recorded in the repo, so
-  the raw-text hash could not be compared with v0.2.0's Drive metadata. The structural argument
-  above does not depend on the revision.
+- The HF revision used for v0.2.0 is not recorded in the repo. But the dataset repo's last
+  commit (`b08601e0…`) is dated 2024-01-04 (`docs/data_licences.json`), before the v0.2.0
+  preparation (around 2026-09-15), so v0.2.0 was built from this same revision. The raw-text hash
+  was still not compared with v0.2.0's Drive metadata. The structural argument does not depend on
+  the revision anyway.
 - This says nothing about deduplication in general. Exact paragraph dedup is simply a no-op on
   this corpus. Near-duplicate dedup (e.g. MinHash), or dedup of web text such as FineWeb-Edu,
   would each need a new registration. That is not proposed here: WikiText-103 is a curated,

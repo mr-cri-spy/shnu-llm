@@ -13,11 +13,11 @@ The 16k tokenizer is frozen, so no new special tokens. Plain-text markers:
 - Tests: `tests/test_sft.py` (13) — masking, shift, multi-turn, padding, role validation,
   loss equals manual CE over unmasked positions.
 
-## Candidate sources (licence MUST be re-verified against the dataset card at ingestion time)
-| Source | Licence (as I understand it; unverified in this sandbox — no dataset access) | Use |
+## Candidate sources (licence re-checked against the dataset card at ingestion time)
+| Source | Licence (HF card metadata, verified 2026-12-14: `docs/DATA_LICENCES.md`) | Use |
 |---|---|---|
-| OpenAssistant oasst1 (English, top-ranked) | Apache-2.0 | candidate |
-| Databricks Dolly-15k | CC BY-SA 3.0 | candidate (share-alike: derivative model-card obligations) |
+| OpenAssistant oasst1 (English, top-ranked) | Apache-2.0 (rev `fdf72ae0`) | candidate |
+| Databricks Dolly-15k | CC BY-SA 3.0 (rev `bdd27f4d`) | candidate (share-alike: derivative model-card obligations) |
 | Self-written seed set by owner | owner's choice | candidate |
 | Alpaca-style GPT-distilled sets | non-commercial / provider ToS | **excluded** |
 

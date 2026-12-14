@@ -31,8 +31,8 @@ safety-relevant decisions, any user-facing product without further training and 
 
 | Dataset | Used for | Licence |
 |---|---|---|
-| WikiText-103 (raw), HF `Salesforce/wikitext` | **v0.2.0 pretraining** | CC BY-SA 3.0 (`docs/DATASET.md`) |
-| FineWeb-Edu | EXP-001 only (a failed experiment; not v0.2.0) | ODC-By 1.0 per its dataset card — **verify before any redistribution** |
+| WikiText-103 (raw), HF `Salesforce/wikitext` | **v0.2.0 pretraining** | CC BY-SA 3.0 and GFDL (dual; card metadata, verified 2026-12-14, `docs/DATA_LICENCES.md`) |
+| FineWeb-Edu | EXP-001 only (a failed experiment; not v0.2.0) | ODC-By 1.0, also subject to CommonCrawl Terms of Use (card, verified 2026-12-14, `docs/DATA_LICENCES.md`) |
 
 Text is third-party; the project claims no ownership. Wikipedia-derived text carries
 attribution/share-alike obligations that may extend to redistributed derivatives — confirm

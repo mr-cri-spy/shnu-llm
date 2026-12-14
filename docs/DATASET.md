@@ -9,7 +9,7 @@ substantially larger, broad-domain, legally clear English corpus:
 
 | Criterion | Assessment |
 |---|---|
-| License / legal clarity | **CC BY-SA 3.0** — explicit, redistributable with attribution |
+| License / legal clarity | **CC BY-SA 3.0** (dual-licensed with GFDL in the HF card metadata; verified 2026-12-14, `docs/DATA_LICENCES.md`) — explicit, redistributable with attribution |
 | Provenance | Curated Wikipedia articles; well-documented, widely used research corpus |
 | Domain | Broad general English (encyclopedic), not single-author/archaic |
 | Token count | ~100M tokens raw — enough to move a ~34M model well past the v0.1 regime |
