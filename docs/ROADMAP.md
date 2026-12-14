@@ -109,9 +109,9 @@ experiment. Thresholds are never edited after results exist.
   **Closed VOID without a GPU run (2026-12-14):** the registration's own section-3 CPU pre-run check removes 0 paragraphs
   (WikiText-103 rows are single paragraphs; v0.2.0's record-level dedup already removed 10,298 exact duplicates).
   `docs/experiments/EXP-008_RESULTS.md`, `evaluation/results/exp008/premeasure.json`, `scripts/exp008_premeasure.py`.
-- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open.
+- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
-  FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open.
+  FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
 
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
@@ -119,8 +119,9 @@ Target: ~125M-parameter model on FineWeb-Edu-class data at ~20 tokens/param ≈ 
 
 Compute estimate (**estimate, not measurement**):
 - Input: 8,731.8 tokens/s at 33,890,816 params on one T4 (v0.2.0 throughput as supplied by
-  the owner brief; the repo docs themselves show 9,940.6 tok/s pilot and ~9,400 tok/s
-  v0.2.0 — `docs/TRAINING_PLAN.md`, `docs/FINAL_REPORT.md`).
+  the owner brief; the repo docs themselves show 9,940.6 tok/s v0.2 pilot (bf16) and ~9,400 tok/s
+  from the v0.1 run (same 34M architecture, fp16) — `docs/TRAINING_PLAN.md`, `docs/FINAL_REPORT.md`;
+  measured on Kaggle T4 in EXP-006: 12,466.9 tok/s, fp32 batch 32 — `docs/GPU_QUEUE.md`).
 - Assumption: throughput ∝ 1/params (FLOPs/token ≈ 6N), same precision and efficiency;
   ignores the attention term and any change in utilisation/memory limits (a 125M model at
   block 512 may need a smaller micro-batch or gradient checkpointing, which would be

@@ -46,13 +46,13 @@ def test_sweep_skips_oom_keeps_64_seqs_and_picks_fastest(tmp_path):
         calls.append((cfg.batch_size, cfg.grad_accum_steps, cfg.dtype))
         if cfg.batch_size == 16:
             raise OOM("CUDA out of memory. Tried to allocate")
-        tps = 1000.0 if cfg.dtype == "float16" else 1200.0
+        tps = {"float16": 1000.0, "bfloat16": 1200.0, "float32": 800.0}[cfg.dtype]
         return {"tokens_per_second": tps, "peak_vram_gb": 9.0, "nan_or_inf_detected": False}
 
     r = P.measure_config("configs/scale_125m.json", "cuda", 15, 3, bench=bench)
-    assert calls == [(16, 4, "float16"), (8, 8, "float16"), (8, 8, "bfloat16")]
+    assert calls == [(16, 4, "float16"), (8, 8, "float16"), (8, 8, "bfloat16"), (8, 8, "float32")]
     assert all(b * a == 64 for b, a, _ in calls)
-    assert [x["oom"] for x in r["runs"]] == [True, False, False]
+    assert [x["oom"] for x in r["runs"]] == [True, False, False, False]
     assert r["best"] == {"micro_batch": 8, "dtype": "bfloat16", "tokens_per_second": 1200.0, "peak_vram_gb": 9.0}
 
 

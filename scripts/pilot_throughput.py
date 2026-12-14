@@ -7,7 +7,8 @@ the real optimizer / AMP / grad-accum / grad-clip, nothing read or written excep
 i.e. the same method behind the documented 9,940.6 tok/s v0.2 pilot.
 
 For each config: keep 64 sequences per optimizer step (v0.2: 16 x 4), try micro-batches
-16 -> 8 -> 4 in float16 and keep the first that fits; then re-measure that micro-batch in bfloat16.
+16 -> 8 -> 4 in float16 and keep the first that fits; then re-measure that micro-batch in bfloat16
+and float32 (the EXP-006 Kaggle loop ran fp32 at 12,467 tok/s, faster than the documented AMP figures).
 The v0.2 (34M) config runs first in the same session as a calibration control.
 
   GPU (Kaggle T4):  python scripts/pilot_throughput.py --device cuda --out pilot.json
@@ -35,7 +36,7 @@ CALIBRATION = "configs/v0.2.json"
 CANDIDATES = ("configs/scale_70m.json", "configs/scale_125m.json")
 SEQS_PER_STEP = 64                    # v0.2.0: batch_size 16 x grad_accum_steps 4
 MICRO_BATCHES = (16, 8, 4)
-DTYPES = ("float16", "bfloat16")
+DTYPES = ("float16", "bfloat16", "float32")
 TOKENS_PER_PARAM = (5, 10, 20)
 FREE_QUOTA_H_PER_WEEK = 30.0          # approximate Kaggle free GPU quota (docs/KAGGLE_SETUP.md)
 BUDGET_T4_HOURS = 75.0                # decision-rule budget, fixed in docs/experiments/PILOT-3.2.md

@@ -24,13 +24,14 @@ architectures for throughput only. A Phase-3 training recipe would be a separate
   the documented 9,940.6 tok/s v0.2 pilot. Nothing is read or written except the report.
 - 64 sequences × 512 tokens per optimizer step (32,768 tokens; v0.2.0 used 16 × 4).
 - Micro-batch 16 → 8 → 4 in float16, keeping the first that fits; then that micro-batch is
-  re-measured in bfloat16. Best = highest tokens/s with no NaN/Inf.
+  re-measured in bfloat16 and in float32. The EXP-006 Kaggle loop ran fp32 at 12,467 tok/s, faster
+  than the documented AMP figures, so fp32 is measured too. Best = highest tokens/s with no NaN/Inf.
 - 15 steps per measurement, the first 3 excluded from timing. The 34M calibration runs first in the
   same session.
 - Hardware: private Kaggle kernel pinned to `machine_shape: NvidiaTeslaT4`. One GPU is used. No
   data inputs are needed.
-- Estimated GPU time: about 15–25 min. This is an *estimate* from the scale-plan throughput figures
-  (about 3.6 / 7.3 / 13.8 s per step for 34M / 70M / 125M), × 15 steps × 2 dtypes, plus setup.
+- Estimated GPU time: about 20–35 min. This is an *estimate* from the scale-plan throughput figures
+  (about 3.6 / 7.3 / 13.8 s per step for 34M / 70M / 125M), × 15 steps × 3 dtypes, plus setup.
 - Projection per config: `T4-hours = params × tokens_per_param / measured tok/s / 3600`. That is
   pure compute: a lower bound, with eval, I/O and session restarts excluded.
 
