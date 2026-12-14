@@ -130,3 +130,15 @@ Added fixed safety prompt suite SAFETY-001 and scorer (roadmap 4.3 CPU part); 18
 
 ## Cycle 2026-12-13T2020Z
 No CPU-achievable roadmap item remained; verified 185 tests pass on a fresh container. No model change. GPU path still the blocker. See `docs/cycles/2026-12-13T2020Z.md`.
+
+## Session 2026-12-14T2153Z (see `docs/cycles/2026-12-14T2153Z.md`)
+- **EXP-008 closed VOID without GPU.** Its own pre-run check removes 0 paragraphs, on a corpus verified
+  byte-identical to v0.2.0's input. Roadmap 2.2 is closed.
+- **Dataset licences verified** against HF card metadata (`docs/DATA_LICENCES.md`). Watch-outs before
+  publishing weights: WikiText is dual CC BY-SA 3.0/GFDL and its card prose says 4.0; FineWeb-Edu also
+  carries CommonCrawl ToU.
+- **Roadmap 3.2 is push-ready**: throughput pilot for 34M/70M/125M on a private T4 kernel, with no data
+  inputs and a decision rule fixed in advance. The GPU run is still open.
+- **Costed GPU queue** in `docs/GPU_QUEUE.md`. From-scratch reruns (EXP-007/009) cost ≈14.6–20.8 T4-h
+  each, not ~2. EXP-005 *was* run (FAIL G1); the recent cycle reports that said otherwise were wrong.
+- 206 tests pass. No model-quality number changed.
