@@ -18,6 +18,7 @@ It runs the same code path as the v0.2.0 data prep: `prepare_data.acquire("wikit
 | Quantity | Value |
 |---|---|
 | HF dataset revision at measurement | `b08601e04326c79dfdd32d625aee71d232d685c3` |
+| Raw-text SHA-256 (matches v0.2.0's pinned prefix) | `1f9f77ec26e7477b7bf3c80c72a2e365749731f3b41b81af08ef16d29a4c0c80` |
 | Raw non-empty rows | 1,165,029 |
 | Removed by `clean_records` as too short (< 64 chars) | 388,622 |
 | Removed by `clean_records` as exact duplicate records | 10,298 |
@@ -32,11 +33,12 @@ dedup over single-paragraph records has nothing left to remove. The measurement 
 (train and val), which is an upper bound for the registered train-only treatment.
 
 ## Limitations
-- The HF revision used for v0.2.0 is not recorded in the repo. But the dataset repo's last
-  commit (`b08601e0…`) is dated 2024-01-04 (`docs/data_licences.json`), before the v0.2.0
-  preparation (around 2026-09-15), so v0.2.0 was built from this same revision. The raw-text hash
-  was still not compared with v0.2.0's Drive metadata. The structural argument does not depend on
-  the revision anyway.
+- **Same input as v0.2.0, verified.** The raw-text SHA-256 of the rebuilt corpus
+  (`1f9f77ec26e7477b7bf3c80c72a2e365749731f3b41b…`) matches the v0.2.0 dataset hash prefix pinned in
+  `scripts/train_v0_2.py` (`EXPECTED["dataset_sha256_prefix"]`, the same `raw_sha256` quantity that
+  `prepare_data.py` writes and `preflight.verify_dataset` checks). So this measurement ran on the
+  byte-identical raw corpus that v0.2.0 was built from (fetched at HF revision `b08601e0…`, last modified 2024-01-04).
+  Asserted in `tests/test_exp008_premeasure.py`.
 - This says nothing about deduplication in general. Exact paragraph dedup is simply a no-op on
   this corpus. Near-duplicate dedup (e.g. MinHash), or dedup of web text such as FineWeb-Edu,
   would each need a new registration. That is not proposed here: WikiText-103 is a curated,

@@ -27,6 +27,6 @@ before publishing weights.
    Terms of Use", in addition to ODC-By 1.0. This affects EXP-009 and any future web-data mix.
 4. **Dolly-15k is share-alike.** CC BY-SA 3.0 permits commercial use but carries share-alike
    obligations. oasst1 is Apache-2.0.
-5. The WikiText repo's last commit (`b08601e0…`) is dated 2024-01-04. That is before the v0.2.0
-   data preparation (around 2026-09-15), so v0.2.0 was built from this same revision. EXP-008's
-   pre-run measurement used it too.
+5. The WikiText repo's last commit (`b08601e0…`) is dated 2024-01-04, before the v0.2.0 data
+   preparation. The raw text fetched at this revision hashes to v0.2.0's pinned dataset hash prefix
+   (`docs/experiments/EXP-008_RESULTS.md`): v0.2.0's raw input is byte-identical to the text at this revision.

@@ -46,3 +46,14 @@ def test_recorded_measurement_is_void():
     assert d["dedup_paragraphs_stats"]["removed_dup_paragraphs"] == 0
     assert d["void_per_registration"] is True
     assert d["records_with_multiple_paragraphs"] == 0
+
+
+def test_measured_corpus_is_the_v020_raw_corpus():
+    """The rebuilt raw text hash matches the v0.2.0 dataset hash pinned in scripts/train_v0_2.py."""
+    import json
+    spec2 = importlib.util.spec_from_file_location(
+        "train_v0_2", os.path.join(HERE, "..", "scripts", "train_v0_2.py"))
+    T = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(T)
+    d = json.load(open(os.path.join(HERE, "..", "evaluation", "results", "exp008", "premeasure.json")))
+    assert d["raw_text_sha256"].startswith(T.EXPECTED["dataset_sha256_prefix"])
