@@ -1,0 +1,12 @@
+{
+  "vocab_size": 16000,
+  "n_layers": 16,
+  "n_heads": 12,
+  "d_model": 768,
+  "block_size": 512,
+  "batch_size": 16,
+  "grad_accum_steps": 4,
+  "lr": 3e-4,
+  "out_dir": "runs/scale_125m",
+  "seed": 1337
+}
