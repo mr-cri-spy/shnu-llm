@@ -142,3 +142,6 @@ No CPU-achievable roadmap item remained; verified 185 tests pass on a fresh cont
 - **Costed GPU queue** in `docs/GPU_QUEUE.md`. From-scratch reruns (EXP-007/009) cost ≈14.6–20.8 T4-h
   each, not ~2. EXP-005 *was* run (FAIL G1); the recent cycle reports that said otherwise were wrong.
 - 206 tests pass. No model-quality number changed.
+
+## Cycle 2026-12-15T0020Z (see `docs/cycles/2026-12-15T0020Z.md`)
+Idle cycle: all open roadmap items need a GPU or the owner. 206 tests pass. No model change.
