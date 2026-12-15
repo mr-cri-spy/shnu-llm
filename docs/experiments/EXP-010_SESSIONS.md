@@ -6,7 +6,8 @@ Never resume from a row marked SUPERSEDED.
 | Session | Kaggle notebook | Code commit | Steps | tok/s | Result |
 |---|---|---|---|---|---|
 | s1 | `kirancrispy/shnu-exp010-s1` (2026-12-15 16:10 UTC) | before `572fc25` | 0 → 857 | 7,795 | **SUPERSEDED.** Trial criteria met (loss 9.84 → 4.42, all finite). Restarted because this code did not seed the model init and recorded no start fingerprint, so the run could not prove a random start. 1.0 T4-h used. |
-| r1 | `kirancrispy/shnu-exp010-s01`, version 2 ("EXP-010 restart r1 trial 1h @3c90ee1") | `3c90ee1` | 0 → ? | ? | RUNNING (1.0 h trial cap). Checks: tok/s well above 7,795; `provenance.start_state_sha256` in `checkpoint_latest.pt` matches `verify_random_init` for seed 1337. |
+| r1 | `kirancrispy/shnu-exp010-s01` v2 | `3c90ee1` | 0 → 1,133 | 10,303 | **Trial PASS.** Loss 9.82 → 4.11, all finite; shards copied locally in 38 s; +32% vs s1. At 10,303 tok/s the full run is ≈ 68 T4-h (budget 75). 1.0 T4-h. |
+| r2 | `kirancrispy/shnu-exp010-r2` v1 | `3c90ee1` | 1,133 → ? | ? | RUNNING (10.75 h cap). Before training, the notebook loads r1's `checkpoint_latest.pt`, rebuilds the seed-1337 init and asserts the start fingerprint matches; it stops if not. |
 
 ## Changes before the restart (commit after `572fc25` on `autonomous/dev`)
 - `run_exp010.py` seeds the init with the registered seed (1337); every checkpoint carries
