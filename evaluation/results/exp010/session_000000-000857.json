@@ -1,0 +1,17 @@
+{
+  "experiment": "EXP-010",
+  "smoke": false,
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "start_step": 0,
+  "end_step": 857,
+  "max_steps": 76900,
+  "finished": false,
+  "wall_s": 3608.3,
+  "train_time_s": 3602.6,
+  "tokens_this_session": 28082176,
+  "tokens_per_second": 7795.0,
+  "last_eval": null,
+  "loss_scale_last": null,
+  "all_logged_losses_finite": true
+}

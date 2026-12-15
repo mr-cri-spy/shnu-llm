@@ -61,6 +61,8 @@ def main(argv=None) -> int:
     ap.add_argument("--resume")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--no-preload", action="store_true",
+                    help="memory-map shards instead of loading them into RAM (default: preload)")
     a = ap.parse_args(argv)
 
     cfg = build_cfg(a.out, a.smoke)
@@ -75,7 +77,10 @@ def main(argv=None) -> int:
             if ck["config"].get(k) != getattr(cfg, k):
                 raise SystemExit(f"resume checkpoint differs from the registered recipe on {k!r}")
         del ck
-    ds = {s: ShardedTokens(a.data, s, cfg.block_size, a.device) for s in ("train", "val")}
+    tl = time.time()
+    ds = {s: ShardedTokens(a.data, s, cfg.block_size, a.device, preload=not a.no_preload) for s in ("train", "val")}
+    load_s = round(time.time() - tl, 1)
+    print(f"[data] {'preloaded' if not a.no_preload else 'memmapped'} in {load_s}s", flush=True)
     t0 = time.time()
     r = train(model, ds, cfg, a.device, resume_from=a.resume, verbose=True, keep_last_checkpoints=1,
               max_wall_seconds=a.wall_hours * 3600)
@@ -85,7 +90,8 @@ def main(argv=None) -> int:
         "experiment": "EXP-010", "smoke": a.smoke, "device": a.device,
         "gpu": torch.cuda.get_device_name(0) if a.device == "cuda" else None,
         "start_step": r["start_step"], "end_step": end, "max_steps": cfg.max_steps,
-        "finished": "stopped" not in r, "wall_s": round(time.time() - t0, 1),
+        "finished": "stopped" not in r, "wall_s": round(time.time() - t0, 1), "data_load_s": load_s,
+        "preloaded": not a.no_preload,
         "train_time_s": round(r["train_time_s"], 1),
         "tokens_this_session": r["tokens_seen"],
         "tokens_per_second": round(r["tokens_seen"] / max(r["train_time_s"], 1e-9), 1),

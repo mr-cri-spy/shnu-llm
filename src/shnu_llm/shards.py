@@ -123,7 +123,10 @@ class ShardedTokens:
     """Random (block_size+1)-token windows from memory-mapped shards; windows never cross shards."""
 
     def __init__(self, shard_dir: str, split: str, block_size: int, device: str = "cpu",
-                 verify_sha: bool = False):
+                 verify_sha: bool = False, preload: bool = False):
+        """``preload=True`` reads every shard into RAM instead of memory-mapping it. EXP-010's
+        trial session showed random-window reads from Kaggle's network-mounted input disk ran at
+        about 63% of the PILOT-3.2 rate, climbing as the page cache warmed; RAM removes that."""
         m = json.load(open(os.path.join(shard_dir, MANIFEST)))
         if m.get("dtype") != "uint16":
             raise ValueError(f"unsupported shard dtype {m.get('dtype')!r}")
@@ -142,7 +145,7 @@ class ShardedTokens:
                 if h.hexdigest() != e["sha256"]:
                     raise ValueError(f"{e['file']}: sha256 mismatch")
             if e["n_tokens"] >= block_size + 2:
-                self.maps.append(np.memmap(p, dtype=DTYPE, mode="r"))
+                self.maps.append(np.fromfile(p, dtype=DTYPE) if preload else np.memmap(p, dtype=DTYPE, mode="r"))
                 lens.append(e["n_tokens"] - block_size - 1)
         if not self.maps:
             raise ValueError(f"no {split} shard has at least block_size+2={block_size + 2} tokens")

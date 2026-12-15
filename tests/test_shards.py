@@ -80,3 +80,13 @@ def test_writer_rejects_out_of_range(tmp_path):
     w = SH.ShardWriter(str(tmp_path), "train", 10)
     with pytest.raises(ValueError):
         w.add([70000])
+
+
+def test_preload_matches_memmap(tmp_path):
+    build(tmp_path)
+    a = SH.ShardedTokens(str(tmp_path), "train", block_size=32)
+    b = SH.ShardedTokens(str(tmp_path), "train", block_size=32, preload=True)
+    assert isinstance(b.maps[0], np.ndarray) and not isinstance(b.maps[0], np.memmap)
+    xa, ya = a.get_batch(8, torch.Generator().manual_seed(3))
+    xb, yb = b.get_batch(8, torch.Generator().manual_seed(3))
+    assert torch.equal(xa, xb) and torch.equal(ya, yb)
