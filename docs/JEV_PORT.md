@@ -39,3 +39,13 @@ try:
 finally:
     mirror.stop()   # final copy + upload
 ```
+
+## Merge into autonomous/dev (2026-12-15)
+
+- `save_checkpoint` now carries both the fp16 scaler state and the provenance. Provenance is also
+  passed on the `max_wall_seconds` stop; without it, a run resumed across Kaggle sessions lost its
+  fingerprint after the first stop (`test_time_budget_stop_and_resume_keep_fingerprint`).
+- `scripts/run_exp010.py` seeded nothing before `ShnuLM(cfg)`, so EXP-010's step-0 weights were
+  not reproducible from its registered seed (1337) and could not be verified. It now calls
+  `set_seed(cfg.seed)` first. Made before any EXP-010 result exists; `configs/exp010.json` and
+  the gates are unchanged. `test_runner_smoke_stop_and_resume` now checks `verify_random_init`.
