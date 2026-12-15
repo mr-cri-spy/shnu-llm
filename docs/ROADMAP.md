@@ -135,11 +135,14 @@ Compute estimate (**estimate, not measurement**):
 - [x] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
   above estimate re-derived by a script (`scripts/estimate_compute.py`) with unit test.
   Done: `5cf6941` (`docs/SCALE_PLAN.md`).
-- [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
+- [x] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
   tokens/s, peak VRAM, no NaN, recorded in `docs/`.
   **Push-ready (2026-12-14):** protocol + pre-fixed decision rule `docs/experiments/PILOT-3.2.md`,
   `configs/scale_70m.json`/`scale_125m.json`, `scripts/pilot_throughput.py`, private T4 kernel
-  `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`. GPU run still open.
+  `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`.
+  **Done 2026-12-15 (PASS):** fp16 tok/s 40,293.8 / 20,450.5 / 12,302.7 for 34M / 70M / 125M on T4; rule R1 → 125M at
+  20 tok/param = 56.7 T4-h lower bound. Found and fixed "auto" picking emulated bf16 on T4 (4.3× slower).
+  `docs/experiments/PILOT-3.2_RESULTS.md`.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
   limits vs the best small model.
 
