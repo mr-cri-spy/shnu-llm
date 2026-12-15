@@ -188,3 +188,42 @@ def test_failed_upload_does_not_break_or_lose_copies(tmp_path, monkeypatch):
 def test_invalid_dataset_id_rejected():
     with pytest.raises(PersistError):
         KaggleDatasetUploader("no-owner-slug")
+
+
+def test_failed_index_write_is_retried_and_upload_not_lost(tmp_path, monkeypatch):
+    cli, store = _fake_kaggle(tmp_path)
+    monkeypatch.setenv("KAGGLE_USERNAME", "someone")
+    monkeypatch.setenv("KAGGLE_KEY", "k")
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist, uploader=KaggleDatasetUploader("someone/shnu-z-test", cli=cli)).open()
+    _write(ck / "checkpoint_step_000002.pt", b"a")
+    assert m.sync_once()["upload"]["ok"]
+    _write(ck / "checkpoint_step_000004.pt", b"b")
+    real = m._write_manifest
+    monkeypatch.setattr(m, "_write_manifest", lambda: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        m.sync_once()
+    monkeypatch.setattr(m, "_write_manifest", real)
+    r = m.sync_once()                                          # source unchanged, but work resumes
+    assert r["upload"]["ok"]
+    assert "checkpoint_step_000004.pt" in (persist / "SHA256SUMS").read_text()
+    assert "checkpoint_step_000004.pt" in os.listdir(store / "v1")
+
+
+def test_untracked_step_file_in_persist_dir_is_recopied(tmp_path):
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist).open()
+    _write(ck / "checkpoint_step_000002.pt", b"good")
+    (persist / "checkpoint_step_000002.pt").write_bytes(b"torn")   # e.g. left by a crash before verification
+    assert m.sync_once()["copied"] == ["checkpoint_step_000002.pt"]
+    assert (persist / "checkpoint_step_000002.pt").read_bytes() == b"good"
+    assert m.verify()["ok"]
+
+
+def test_stop_does_not_raise_when_persist_dir_is_gone(tmp_path):
+    import shutil
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist).open()
+    shutil.rmtree(persist)
+    status = m.stop()
+    assert status["errors"]

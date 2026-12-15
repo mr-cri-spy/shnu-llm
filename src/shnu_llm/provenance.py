@@ -29,7 +29,7 @@ def state_dict_sha256(state_dict: Mapping[str, torch.Tensor]) -> str:
         digest.update(str(tuple(tensor.shape)).encode("utf-8"))
         digest.update(str(tensor.dtype).encode("utf-8"))
         if tensor.numel():
-            digest.update(tensor.view(torch.uint8).numpy().tobytes())
+            digest.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())  # reshape: 0-d tensors
     return digest.hexdigest()
 
 

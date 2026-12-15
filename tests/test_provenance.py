@@ -90,3 +90,7 @@ def test_save_checkpoint_without_provenance_is_unchanged(tmp_path):
     path = str(tmp_path / "c.pt")
     save_checkpoint(path, model, opt, cfg, 0, float("inf"), {})
     assert "provenance" not in torch.load(path, map_location="cpu", weights_only=False)
+
+
+def test_scalar_tensors_hash():
+    assert len(state_dict_sha256({"counter": torch.tensor(1), "w": torch.ones(2)})) == 64
