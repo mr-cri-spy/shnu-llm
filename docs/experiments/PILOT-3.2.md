@@ -28,8 +28,12 @@ architectures for throughput only. A Phase-3 training recipe would be a separate
   than the documented AMP figures, so fp32 is measured too. Best = highest tokens/s with no NaN/Inf.
 - 15 steps per measurement, the first 3 excluded from timing. The 34M calibration runs first in the
   same session.
-- Hardware: private Kaggle kernel pinned to `machine_shape: NvidiaTeslaT4`. One GPU is used. No
-  data inputs are needed.
+- Hardware: one Nvidia T4 (16 GB), on either host. Both were fixed before any number existed.
+  - Private Kaggle kernel pinned to `machine_shape: NvidiaTeslaT4` (free quota).
+  - Hugging Face Jobs `t4-small` (paid, $0.40/h per huggingface.co/pricing, checked 2026-12-15;
+    60-min hard timeout, so at most $0.40). This needs the owner's approval and pre-paid HF credits.
+  The 34M calibration in the same session keeps numbers comparable across hosts. No data inputs
+  are needed.
 - Estimated GPU time: about 20–35 min. This is an *estimate* from the scale-plan throughput figures
   (about 3.6 / 7.3 / 13.8 s per step for 34M / 70M / 125M), × 15 steps × 3 dtypes, plus setup.
 - Projection per config: `T4-hours = params × tokens_per_param / measured tok/s / 3600`. That is
@@ -52,7 +56,13 @@ PASS if `pilot.json` reports tokens/s and peak VRAM for every config that fits o
 best runs show no NaN/Inf. A config that does not fit at micro-batch 4 is recorded as
 "does not fit". That is a result, not a failure.
 
-## 6. How to run (owner path C, or a cycle once Kaggle credentials exist)
+## 6. How to run
+**Hugging Face Jobs** (paid, owner-approved): `python scripts/hf_jobs/pilot32_job.py --commit <sha> --print-spec`
+gives the image, flavor, timeout and command. Run it with `hf jobs run` or the HF connector. The report is
+printed between `PILOT32_JSON_BEGIN/END` in the job logs (`parse_report`). The bootstrap was validated on
+CPU with `--local-smoke`.
+
+**Kaggle** (owner path C, or a cycle once Kaggle credentials exist):
 ```
 python scripts/kaggle/make_kernel_dir.py --kernel scripts/kaggle/pilot32_kernel.py \
     --commit <full sha on GitHub> --owner <kaggle user> --slug shnu-pilot32 --out /tmp/pilot32
