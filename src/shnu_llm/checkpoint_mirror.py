@@ -323,7 +323,7 @@ class CheckpointMirror:
         with self._lock:
             bad = [n for n, m in self.manifest.items()
                    if not (self.persist_dir / n).is_file() or _sha256(self.persist_dir / n) != m["sha256"]]
-        return {"checked": len(self.manifest), "mismatched": bad, "ok": not bad}
+            return {"checked": len(self.manifest), "mismatched": bad, "ok": not bad}
 
     def status(self) -> dict:
         last = self.uploads[-1] if self.uploads else None
