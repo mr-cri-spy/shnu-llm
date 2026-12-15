@@ -6,6 +6,7 @@ Never resume from a row marked SUPERSEDED.
 | Session | Kaggle notebook | Code commit | Steps | tok/s | Result |
 |---|---|---|---|---|---|
 | s1 | `kirancrispy/shnu-exp010-s1` (2026-12-15 16:10 UTC) | before `572fc25` | 0 → 857 | 7,795 | **SUPERSEDED.** Trial criteria met (loss 9.84 → 4.42, all finite). Restarted because this code did not seed the model init and recorded no start fingerprint, so the run could not prove a random start. 1.0 T4-h used. |
+| r1 | `kirancrispy/shnu-exp010-s01`, version 2 ("EXP-010 restart r1 trial 1h @3c90ee1") | `3c90ee1` | 0 → ? | ? | RUNNING (1.0 h trial cap). Checks: tok/s well above 7,795; `provenance.start_state_sha256` in `checkpoint_latest.pt` matches `verify_random_init` for seed 1337. |
 
 ## Changes before the restart (commit after `572fc25` on `autonomous/dev`)
 - `run_exp010.py` seeds the init with the registered seed (1337); every checkpoint carries
