@@ -148,3 +148,6 @@ Idle cycle: all open roadmap items need a GPU or the owner. 206 tests pass. No m
 
 ## Cycle 2026-12-15T0420Z (see `docs/cycles/2026-12-15T0420Z.md`)
 Idle cycle: all open items need a GPU or the owner. 204 passed, 1 skipped. No model change.
+
+## Cycle 2026-12-15T1620Z (see `docs/cycles/2026-12-15T1620Z.md`)
+Idle cycle: all open items need a GPU or the owner (EXP-010 registered, not run). 233 passed, 1 skipped. No model change.
