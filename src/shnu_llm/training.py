@@ -14,6 +14,7 @@ import torch
 from .config import ShnuConfig
 from .utils import resolve_dtype
 from .generation import sample_text
+from .provenance import start_provenance
 
 
 def get_lr(step: int, cfg: ShnuConfig) -> float:
@@ -58,7 +59,7 @@ def estimate_loss(model, datasets: dict, cfg: ShnuConfig, gen: torch.Generator, 
     return out
 
 
-def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None, scaler=None):
+def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None, scaler=None, provenance=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ckpt = {
         "model": model.state_dict(),
@@ -72,6 +73,8 @@ def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=
     }
     if scaler is not None and scaler.is_enabled():
         ckpt["scaler"] = scaler.state_dict()
+    if provenance is not None:
+        ckpt["provenance"] = provenance
     if rng_state is not None:
         ckpt["cuda_rng_state"] = rng_state
     elif torch.cuda.is_available():
@@ -161,6 +164,12 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         if verbose:
             print(f"[resume] from step {start_step} (best_val={best_val:.4f}); RNG restored")
 
+    # proof of starting point: hash of this run's step-0 weights, carried forward on resume
+    if resume_from and os.path.exists(resume_from):
+        provenance = ckpt.get("provenance")
+    else:
+        provenance = start_provenance(model)
+
     _emit(status_cb, "resume" if (resume_from and os.path.exists(resume_from)) else "start",
           step=start_step, best_val=best_val)
 
@@ -173,7 +182,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     for step in range(start_step, cfg.max_steps):
         if max_wall_seconds is not None and step > start_step and time.time() - t0 >= max_wall_seconds:
             latest = os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt")
-            save_checkpoint(latest, model, optimizer, cfg, step, best_val, log, scaler=scaler)
+            save_checkpoint(latest, model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
             with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
                 json.dump(log, f, indent=2)
             _emit(status_cb, "time_budget", step=step, best_val=best_val, latest=latest)
@@ -223,7 +232,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             if metrics["val"] < best_val:
                 best_val = metrics["val"]
                 save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_best.pt"),
-                                model, optimizer, cfg, step, best_val, log)
+                                model, optimizer, cfg, step, best_val, log, provenance=provenance)
             _emit(status_cb, "eval", step=step, train_loss=metrics["train"],
                   val_loss=metrics["val"], best_val=best_val)
 
@@ -239,9 +248,9 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         # periodic checkpoint (bounded storage: keep only the newest `keep_last_checkpoints`)
         if step > 0 and step % cfg.checkpoint_interval == 0:
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", f"checkpoint_step_{step:06d}.pt"),
-                            model, optimizer, cfg, step, best_val, log, scaler=scaler)
+                            model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                            model, optimizer, cfg, step, best_val, log, scaler=scaler)
+                            model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
             prune_checkpoints(os.path.join(cfg.out_dir, "checkpoints"), keep_last_checkpoints)
             _emit(status_cb, "checkpoint", step=step, best_val=best_val,
                   latest=os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"))
@@ -249,7 +258,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     # final eval + checkpoint
     metrics = estimate_loss(model, datasets, cfg, gen, ctx)
     save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                    model, optimizer, cfg, cfg.max_steps, best_val, log, scaler=scaler)
+                    model, optimizer, cfg, cfg.max_steps, best_val, log, scaler=scaler, provenance=provenance)
     with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
         json.dump(log, f, indent=2)
     total_time = time.time() - t0

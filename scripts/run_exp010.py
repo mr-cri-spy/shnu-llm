@@ -24,6 +24,7 @@ from shnu_llm.config import ShnuConfig  # noqa: E402
 from shnu_llm.model import ShnuLM  # noqa: E402
 from shnu_llm.shards import ShardedTokens  # noqa: E402
 from shnu_llm.training import train  # noqa: E402
+from shnu_llm.utils import set_seed  # noqa: E402
 
 EXP = json.load(open(os.path.join(ROOT, "configs", "exp010.json")))
 ARCH_KEYS = ("vocab_size", "n_layers", "n_heads", "d_model", "block_size")
@@ -65,6 +66,7 @@ def main(argv=None) -> int:
 
     cfg = build_cfg(a.out, a.smoke)
     check_data(a.data, a.smoke)
+    set_seed(cfg.seed)  # registered seed; makes the step-0 weights reproducible and verifiable
     model = ShnuLM(cfg)
     n = sum(p.numel() for p in model.parameters())
     if not a.smoke and n != EXP["model"]["params_expected"]:
