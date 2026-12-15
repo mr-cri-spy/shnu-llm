@@ -227,3 +227,36 @@ def test_stop_does_not_raise_when_persist_dir_is_gone(tmp_path):
     shutil.rmtree(persist)
     status = m.stop()
     assert status["errors"]
+
+
+def test_mirror_for_training_validates_and_runs(tmp_path, monkeypatch):
+    from shnu_llm.checkpoint_mirror import mirror_for_training
+    ck = tmp_path / "run" / "checkpoints"
+    assert mirror_for_training(ck) is None
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, None, "someone/shnu-a-test")          # dataset without folder
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, ck)                                    # same folder as the run
+    monkeypatch.delenv("KAGGLE_USERNAME", raising=False)
+    monkeypatch.delenv("KAGGLE_KEY", raising=False)
+    monkeypatch.delenv("KAGGLE_API_TOKEN", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))                          # no ~/.kaggle/kaggle.json
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, tmp_path / "p0", "someone/shnu-a-test")  # no CLI/credentials
+    m = mirror_for_training(ck, tmp_path / "p1", poll_seconds=0.05)
+    _write(ck / "checkpoint_step_000002.pt", b"a")
+    assert "checkpoint_step_000002.pt" in m.stop()["persisted"]
+
+
+def test_train_script_refuses_to_start_without_kaggle_credentials(tmp_path):
+    import subprocess
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    cfg = os.path.join(os.path.dirname(__file__), "..", "configs", "smoke.json")
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "scripts", "train.py"),
+                        "--config", cfg, "--out-dir", str(tmp_path / "run"),
+                        "--persist-dir", str(tmp_path / "persist"),
+                        "--persist-kaggle-dataset", "someone/shnu-b-test"],
+                       capture_output=True, text=True, env=env, timeout=120)
+    assert r.returncode != 0
+    assert "checkpoint persistence" in r.stderr
+    assert not (tmp_path / "run").exists()                            # stopped before any work
