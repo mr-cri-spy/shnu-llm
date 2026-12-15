@@ -21,8 +21,10 @@ import torch
 def state_dict_sha256(state_dict: Mapping[str, torch.Tensor]) -> str:
     """Content hash of model weights: key names, shapes, dtypes and raw values."""
     digest = hashlib.sha256()
-    for key in sorted(state_dict):
-        tensor = state_dict[key].detach().to("cpu").contiguous()
+    # torch.compile wraps the module and prefixes keys with "_orig_mod."; the weights are the same
+    items = {k.removeprefix("_orig_mod."): v for k, v in state_dict.items()}
+    for key in sorted(items):
+        tensor = items[key].detach().to("cpu").contiguous()
         digest.update(key.encode("utf-8"))
         digest.update(str(tuple(tensor.shape)).encode("utf-8"))
         digest.update(str(tensor.dtype).encode("utf-8"))

@@ -91,6 +91,12 @@ def test_validator_rejects_bad_copy(tmp_path):
     _write(ck / "checkpoint_step_000001.pt", b"x")
     assert m.sync_once()["copied"] == []
     assert not (persist / "checkpoint_step_000001.pt").exists()
+    m.sync_once()
+    log = (persist / "PERSIST_LOG.jsonl").read_text()
+    assert log.count('"rejected"') == 1                         # same bad file not retried every poll
+    _write(ck / "checkpoint_step_000001.pt", b"xy")              # a changed file is checked again
+    m.sync_once()
+    assert (persist / "PERSIST_LOG.jsonl").read_text().count('"rejected"') == 2
 
 
 def test_mirror_during_real_training_run(tmp_path):

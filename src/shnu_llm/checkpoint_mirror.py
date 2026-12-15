@@ -271,6 +271,7 @@ class CheckpointMirror:
         try:
             digest = _copy_and_hash(src, stage)
             if self.validator is not None and not self.validator(stage):
+                self._source_stat[name] = stat_key  # don't recopy the same bad file every poll
                 self._log("rejected", file=name, sha256=digest, reason="validator failed")
                 return "rejected"
             os.replace(stage, dst)
