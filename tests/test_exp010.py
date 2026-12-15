@@ -78,3 +78,9 @@ def test_kernel_build_sets_wall_hours(tmp_path):
     with pytest.raises(ValueError, match="unset placeholders"):
         mkd.build(os.path.join(ROOT, "scripts/kaggle/exp010_kernel.py"), "b" * 40, "someone", "shnu-exp010-s1",
                   str(tmp_path / "k2"))
+
+
+def test_kernel_copies_shards_to_local_disk():
+    src = open(os.path.join(ROOT, "scripts", "kaggle", "exp010_kernel.py")).read()
+    assert "shutil.copytree(data, local)" in src
+    assert src.index("copytree") < src.index("cmd = [")   # training reads the local copy
