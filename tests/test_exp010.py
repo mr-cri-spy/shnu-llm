@@ -61,6 +61,11 @@ def test_runner_smoke_stop_and_resume(tmp_path):
                    "--resume", latest]) == 0
     s2 = json.load(open(next(out.glob("session_000001-*.json"))))
     assert s2["finished"] and s2["end_step"] == 6 and s2["all_logged_losses_finite"]
+    # the run must provably start from SHNU's own seeded random init, also after the resume
+    from shnu_llm.provenance import verify_random_init
+    final = torch.load(latest, map_location="cpu", weights_only=False)
+    fp = final["provenance"]["start_state_sha256"]
+    assert verify_random_init(R.build_cfg(str(out), smoke=True), fp)["match"]
 
 
 def test_kernel_build_sets_wall_hours(tmp_path):
@@ -73,3 +78,9 @@ def test_kernel_build_sets_wall_hours(tmp_path):
     with pytest.raises(ValueError, match="unset placeholders"):
         mkd.build(os.path.join(ROOT, "scripts/kaggle/exp010_kernel.py"), "b" * 40, "someone", "shnu-exp010-s1",
                   str(tmp_path / "k2"))
+
+
+def test_kernel_copies_shards_to_local_disk():
+    src = open(os.path.join(ROOT, "scripts", "kaggle", "exp010_kernel.py")).read()
+    assert "shutil.copytree(data, local)" in src
+    assert src.index("copytree") < src.index("cmd = [")   # training reads the local copy

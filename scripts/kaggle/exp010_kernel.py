@@ -28,6 +28,16 @@ for d, _, fs in os.walk("/kaggle/input"):
         resume = os.path.join(d, "checkpoint_latest.pt")
 if data is None:
     sys.exit("fineweb_shards (manifest.json + train_*.bin) not found under /kaggle/input")
+# Random reads from the mounted input disk cost ~1.5 s/step in session s1 (7,795 tok/s vs 12,303
+# on synthetic batches). Copy the shards to local disk once; the page cache then holds them.
+import shutil
+import time
+t = time.time()
+local = "/kaggle/temp/fineweb_shards"
+if not os.path.isdir(local):
+    shutil.copytree(data, local)
+data = local
+print(f"shards copied to {local} in {time.time() - t:.0f}s", flush=True)
 print("data:", data, "| resume:", resume, flush=True)
 cmd = [sys.executable, f"{REPO}/scripts/run_exp010.py", "--data", data, "--out", OUT,
        "--wall-hours", str(float(WALL_HOURS))]
