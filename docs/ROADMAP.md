@@ -140,6 +140,12 @@ Compute estimate (**estimate, not measurement**):
   **Push-ready (2026-12-14):** protocol + pre-fixed decision rule `docs/experiments/PILOT-3.2.md`,
   `configs/scale_70m.json`/`scale_125m.json`, `scripts/pilot_throughput.py`, private T4 kernel
   `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`. GPU run still open.
+- [x] **3.2b [CPU] Out-of-core token shards for the scale run** (2.5B tokens as int64 in RAM is
+  ~20 GB; as uint16 shards it is ~5 GB on disk, read via memmap). Resumable, byte-identical after a
+  crash; hash-based leak-free train/val split; manifest with per-shard sha256; `ShardedDataset` is a
+  drop-in for `PackedDataset` in `train()`. Gate: `pytest tests/test_shards.py tests/test_shards_torch.py`.
+  `docs/DATA_PIPELINE.md`. Branch `scale/sharded-token-data` (owner review). Tokenizing FineWeb-Edu
+  itself is a CPU job but downloads data, so it waits for the owner.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
   limits vs the best small model.
 

@@ -6,7 +6,7 @@ ready to run. All numbers are **estimates** unless marked measured. Updated 2026
 | Order | Job | State | T4-hours (compute only) | Data inputs |
 |---|---|---|---|---|
 | 1 | **PILOT-3.2** throughput at 34M / 70M / 125M (`docs/experiments/PILOT-3.2.md`) | **push-ready** | ≈ 0.3–0.6 (estimate) | none (synthetic batches) |
-| 2 | Phase 3.3 scale run (70M or 125M) | needs the pilot result, then a pre-registration | decided by the pilot's pre-fixed rule (≤ 75) | FineWeb-Edu, tokenized |
+| 2 | Phase 3.3 scale run (70M or 125M) | needs the pilot result, then a pre-registration; data path built (`docs/DATA_PIPELINE.md`), tokenization is a CPU session | decided by the pilot's pre-fixed rule (≤ 75) | FineWeb-Edu, tokenized to `shnu-shards/1` |
 | 3 | EXP-007 label smoothing 0.1 (from-scratch v0.2 recipe) | registered; runner and kernel **not built** | ≈ 14.6–20.8 | v0.2 streams (private Kaggle dataset) |
 | 4 | EXP-009 90/10 WikiText/FineWeb-Edu mix (from-scratch) | registered; runner, kernel and FineWeb tokenization **not built** | ≈ 14.6–20.8, plus data prep | v0.2 streams + FineWeb-Edu sample |
 | — | EXP-008 paragraph dedup | **VOID**: closed without a run (`EXP-008_RESULTS.md`) | 0 | — |
