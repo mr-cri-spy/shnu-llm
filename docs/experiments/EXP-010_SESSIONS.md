@@ -16,3 +16,9 @@ Never resume from a row marked SUPERSEDED.
   for the same shape and VRAM on synthetic batches (PILOT-3.2); the gap is random reads from the
   mounted input. At 7,795 tok/s the run would need ~90 T4-h, over the 75 T4-h budget.
 - `loss_scale_last: null` in s1 is expected: the scale is logged at evals (every 2,000 steps).
+
+## Who launches the next session (2026-12-15 22:20 UTC)
+From **r3** on, sessions are launched by the cloud session `session_01VU6n8xrZRZTyq1PFapvf66`, at the
+owner's request. Before every push it checks on Kaggle that the next notebook slug
+(`kirancrispy/shnu-exp010-rN`) does not already exist, so two launchers can never run the same step range.
+If another launcher takes over, note it here first.
