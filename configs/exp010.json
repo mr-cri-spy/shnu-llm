@@ -6,8 +6,15 @@
     "status": "REGISTERED, NOT RUN",
     "registration": "docs/experiments/EXP-010.md",
     "registered_on": "2026-12-15",
-    "follows": "PILOT-3.2 (rule R1)"
+    "follows": "PILOT-3.2 (rule R1)",
+    "kind": "new_base_model",
+    "changed_variables": [
+      "model size 34M -> 125M (configs/scale_125m.json)",
+      "training data WikiText-103 -> FineWeb-Edu sample-10BT",
+      "precision bf16 (emulated on T4) -> fp16 + GradScaler"
+    ]
   },
+  "base_recipe": "configs/scale_125m.json",
   "model": {
     "arch_config": "configs/scale_125m.json",
     "vocab_size": 16000, "n_layers": 16, "n_heads": 12, "d_model": 768, "block_size": 512,
