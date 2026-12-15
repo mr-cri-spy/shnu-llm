@@ -58,7 +58,7 @@ def estimate_loss(model, datasets: dict, cfg: ShnuConfig, gen: torch.Generator, 
     return out
 
 
-def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None):
+def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None, scaler=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ckpt = {
         "model": model.state_dict(),
@@ -70,6 +70,8 @@ def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=
         "torch_rng_state": torch.get_rng_state(),
         "numpy_rng_state": np.random.get_state(),
     }
+    if scaler is not None and scaler.is_enabled():
+        ckpt["scaler"] = scaler.state_dict()
     if rng_state is not None:
         ckpt["cuda_rng_state"] = rng_state
     elif torch.cuda.is_available():
@@ -116,7 +118,11 @@ def _emit(status_cb, event: str, **kw):
 def train(model, datasets, cfg: ShnuConfig, device: str,
           resume_from: Optional[str] = None, verbose: bool = True,
           tokenizer=None, eos_id=None, sample_prompt="\n", keep_last_checkpoints: int = 2,
-          status_cb=None, label_smoothing: float = 0.0):
+          status_cb=None, label_smoothing: float = 0.0,
+          max_wall_seconds: Optional[float] = None):
+    """Train to ``cfg.max_steps``. With ``max_wall_seconds`` the loop stops cleanly once that much
+    time has passed (e.g. before a 12 h Kaggle session ends), writes ``checkpoint_latest.pt`` at
+    the next step boundary and returns ``{"stopped": "time_budget", ...}`` for a later resume."""
     os.makedirs(os.path.join(cfg.out_dir, "checkpoints"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "samples"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "logs"), exist_ok=True)
@@ -138,6 +144,8 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         start_step = ckpt.get("step", 0)
         best_val = ckpt.get("best_val", float("inf"))
         log = ckpt.get("log", log)
+        if ckpt.get("scaler") is not None and scaler.is_enabled():
+            scaler.load_state_dict(ckpt["scaler"])
         # restore RNG state where available so a resumed run continues the same stream
         try:
             if ckpt.get("torch_rng_state") is not None:
@@ -163,6 +171,15 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     running = None
 
     for step in range(start_step, cfg.max_steps):
+        if max_wall_seconds is not None and step > start_step and time.time() - t0 >= max_wall_seconds:
+            latest = os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt")
+            save_checkpoint(latest, model, optimizer, cfg, step, best_val, log, scaler=scaler)
+            with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
+                json.dump(log, f, indent=2)
+            _emit(status_cb, "time_budget", step=step, best_val=best_val, latest=latest)
+            return {"stopped": "time_budget", "step": step, "start_step": start_step,
+                    "best_val_loss": best_val, "train_time_s": time.time() - t0,
+                    "tokens_seen": tokens_per_step * (step - start_step), "log": log}
         lr = get_lr(step, cfg)
         for pg in optimizer.param_groups:
             pg["lr"] = lr
@@ -198,6 +215,8 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             log["train_loss"].append(metrics["train"])
             log["val_loss"].append(metrics["val"])
             log["lr"].append(lr)
+            if scaler.is_enabled():
+                log.setdefault("loss_scale", []).append(float(scaler.get_scale()))
             if verbose:
                 print(f"  >> eval step {step}: train {metrics['train']:.4f} "
                       f"val {metrics['val']:.4f} ppl {math.exp(metrics['val']):.2f}")
@@ -220,9 +239,9 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         # periodic checkpoint (bounded storage: keep only the newest `keep_last_checkpoints`)
         if step > 0 and step % cfg.checkpoint_interval == 0:
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", f"checkpoint_step_{step:06d}.pt"),
-                            model, optimizer, cfg, step, best_val, log)
+                            model, optimizer, cfg, step, best_val, log, scaler=scaler)
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                            model, optimizer, cfg, step, best_val, log)
+                            model, optimizer, cfg, step, best_val, log, scaler=scaler)
             prune_checkpoints(os.path.join(cfg.out_dir, "checkpoints"), keep_last_checkpoints)
             _emit(status_cb, "checkpoint", step=step, best_val=best_val,
                   latest=os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"))
@@ -230,7 +249,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     # final eval + checkpoint
     metrics = estimate_loss(model, datasets, cfg, gen, ctx)
     save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                    model, optimizer, cfg, cfg.max_steps, best_val, log)
+                    model, optimizer, cfg, cfg.max_steps, best_val, log, scaler=scaler)
     with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
         json.dump(log, f, indent=2)
     total_time = time.time() - t0

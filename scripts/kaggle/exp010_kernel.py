@@ -1,0 +1,41 @@
+"""Kaggle T4 kernel: one EXP-010 training session (docs/experiments/EXP-010.md).
+
+Inputs (kernel_sources): the data kernel (fineweb_shards/manifest.json) and, from the second session
+on, the previous session kernel (exp010/checkpoints/checkpoint_latest.pt). Both are found by walking
+/kaggle/input. Output: /kaggle/working/exp010/{checkpoints/checkpoint_latest.pt, session_*.json, logs/}.
+Built by scripts/kaggle/make_kernel_dir.py with --set WALL_HOURS=<h>.
+"""
+import json
+import os
+import subprocess
+import sys
+
+COMMIT = "@@COMMIT@@"
+WALL_HOURS = "@@WALL_HOURS@@"
+REPO = "/kaggle/temp/shnu-llm"
+OUT = "/kaggle/working/exp010"
+
+subprocess.run(["nvidia-smi"], check=False)
+os.makedirs(os.path.dirname(REPO), exist_ok=True)
+subprocess.run(["git", "clone", "-q", "https://github.com/mr-cri-spy/shnu-llm.git", REPO], check=True)
+subprocess.run(["git", "-C", REPO, "checkout", "-q", COMMIT], check=True)
+
+data = resume = None
+for d, _, fs in os.walk("/kaggle/input"):
+    if "manifest.json" in fs and any(f.startswith("train_") for f in fs):
+        data = d
+    if "checkpoint_latest.pt" in fs and "exp010" in d:
+        resume = os.path.join(d, "checkpoint_latest.pt")
+if data is None:
+    sys.exit("fineweb_shards (manifest.json + train_*.bin) not found under /kaggle/input")
+print("data:", data, "| resume:", resume, flush=True)
+cmd = [sys.executable, f"{REPO}/scripts/run_exp010.py", "--data", data, "--out", OUT,
+       "--wall-hours", str(float(WALL_HOURS))]
+if resume:
+    cmd += ["--resume", resume]
+rc = subprocess.run(cmd).returncode
+for f in sorted(os.listdir(OUT)) if os.path.isdir(OUT) else []:
+    if f.startswith("session_"):
+        print(f, json.load(open(os.path.join(OUT, f))), flush=True)
+print("EXP010 SESSION DONE rc=", rc, flush=True)
+sys.exit(rc)

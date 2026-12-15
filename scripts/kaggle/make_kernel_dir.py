@@ -26,7 +26,7 @@ SOURCE_RE = re.compile(r"^[A-Za-z0-9_-]+/[a-z0-9][a-z0-9-]*$")
 
 
 def build(kernel_path: str, commit: str, owner: str, slug: str, out_dir: str,
-          datasets=(), kernel_sources=(), cpu_only: bool = False) -> dict:
+          datasets=(), kernel_sources=(), cpu_only: bool = False, values=None) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("commit must be a full 40-hex sha (pushed to GitHub before the kernel runs)")
     if not SLUG_RE.match(slug):
@@ -39,6 +39,16 @@ def build(kernel_path: str, commit: str, owner: str, slug: str, out_dir: str,
     src = open(kernel_path).read()
     if src.count(PLACEHOLDER) != 1:
         raise ValueError("kernel template must contain exactly one COMMIT = \"@@COMMIT@@\" placeholder")
+    for name, val in (values or {}).items():
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", name) or name == "COMMIT":
+            raise ValueError(f"invalid placeholder name {name!r}")
+        ph = f'"@@{name}@@"'
+        if src.count(ph) != 1:
+            raise ValueError(f"template must contain exactly one {ph}")
+        src = src.replace(ph, json.dumps(str(val)))
+    left = re.findall(r'"@@(?!COMMIT@@)[A-Z0-9_]+@@"', src)
+    if left:
+        raise ValueError(f"unset placeholders: {left}")
     os.makedirs(out_dir, exist_ok=True)
     if os.listdir(out_dir):
         raise ValueError(f"{out_dir} is not empty")
@@ -76,8 +86,11 @@ def main(argv=None) -> int:
     ap.add_argument("--kernel-source", action="append", default=[])
     ap.add_argument("--cpu-only", action="store_true",
                     help="CPU kernel (no GPU quota used), e.g. for data preparation")
+    ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
+                    help='replace the template placeholder "@@NAME@@" (string) with VALUE')
     a = ap.parse_args(argv)
-    meta = build(a.kernel, a.commit, a.owner, a.slug, a.out, a.dataset, a.kernel_source, a.cpu_only)
+    values = dict(kv.split("=", 1) for kv in a.set)
+    meta = build(a.kernel, a.commit, a.owner, a.slug, a.out, a.dataset, a.kernel_source, a.cpu_only, values)
     print(json.dumps(meta, indent=2))
     print(f"next: kaggle kernels push -p {a.out}")
     return 0

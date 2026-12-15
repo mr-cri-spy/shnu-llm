@@ -1,0 +1,58 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-010",
+    "title": "125M pretraining on FineWeb-Edu at 20 tokens/param (roadmap 3.3)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-010.md",
+    "registered_on": "2026-12-15",
+    "follows": "PILOT-3.2 (rule R1)"
+  },
+  "model": {
+    "arch_config": "configs/scale_125m.json",
+    "vocab_size": 16000, "n_layers": 16, "n_heads": 12, "d_model": 768, "block_size": 512,
+    "params_expected": 125559552,
+    "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017"
+  },
+  "data": {
+    "prep_config": "configs/fineweb_prep.json",
+    "source": "Kaggle kernel output kirancrispy/shnu-fineweb-prep (fineweb_shards/manifest.json)",
+    "dataset_revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+    "train_split": "train", "val_split": "val"
+  },
+  "train": {
+    "batch_size": 16, "grad_accum_steps": 4, "tokens_per_step": 32768,
+    "max_steps": 76900, "tokens_total": 2519859200,
+    "lr": 6e-4, "min_lr_ratio": 0.1, "warmup_steps": 1000,
+    "lr_schedule": "linear warmup to lr over warmup_steps, cosine to lr*min_lr_ratio at max_steps (training.get_lr)",
+    "weight_decay": 0.1, "beta1": 0.9, "beta2": 0.95, "grad_clip": 1.0,
+    "dtype": "float16", "loss_scaling": "torch.amp.GradScaler, state saved in checkpoints",
+    "eval_interval": 2000, "eval_iters": 50, "checkpoint_interval": 1000, "log_interval": 100,
+    "seed": 1337
+  },
+  "sessions": {
+    "platform": "Kaggle, private kernel, Tesla T4 (machine_shape NvidiaTeslaT4)",
+    "trial_session_wall_hours": 1.0,
+    "session_wall_hours": 10.75,
+    "resume": "each session mounts the previous session's checkpoint_latest.pt (kernel_sources) and the data kernel output",
+    "data_order": "batch sampler generator is reseeded with seed + start_step at every resume (reproducible given the resume points; not identical to an uninterrupted run)"
+  },
+  "baseline": {
+    "name": "v0.2.1 candidate (EXP-006)",
+    "sha256": "cac63c9303993c9f4ee1e8a17300a93a01f948f902311da81d0d2700206acf35",
+    "fineweb_val_bpb": "measured by scripts/eval_exp010.py on the same val shards before G1 is judged",
+    "repetition_greedy": 0.0225,
+    "eosbanned_content_word_rep": 0.5977
+  },
+  "gates": {
+    "G0_integrity": "final step == max_steps; final train and val loss finite; every logged loss_scale finite and > 0",
+    "G1_fineweb_bpb_margin": 0.05,
+    "G1": "FineWeb-Edu val BPB(EXP-010) <= FineWeb-Edu val BPB(v0.2.1) - 0.05",
+    "G2_repetition_max": 0.10593,
+    "G2": "mean_repeated_ngram_frac (greedy, 80 new tokens, evaluation/eval_prompts.json) <= 0.10593",
+    "G3_eosbanned_max": 0.5977,
+    "G3": "content_word_rep with EOS banned (forced 80 tokens) <= 0.5977 (no worse than v0.2.1)",
+    "PASS": "G0 and G1 and G2 and G3",
+    "reported_not_gated": ["WikiText-103 val BPB (out of domain for EXP-010)", "tokens/s per session", "skipped fp16 steps"]
+  }
+}
