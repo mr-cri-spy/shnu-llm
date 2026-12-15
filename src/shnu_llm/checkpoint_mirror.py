@@ -335,3 +335,28 @@ class CheckpointMirror:
         line = json.dumps({"utc": _utc(), "event": event, **fields}, default=str)
         with open(self.persist_dir / LOG_FILE, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
+
+
+def mirror_for_training(ckpt_dir, persist_dir=None, kaggle_dataset: Optional[str] = None,
+                        allow_existing: bool = False, poll_seconds: float = 15.0) -> Optional[CheckpointMirror]:
+    """Build and open a started mirror for a training launcher, or None when persistence is off.
+
+    Fails fast, before any training step, if the arguments are inconsistent or the Kaggle upload
+    cannot work (missing CLI or credentials), so a long run never starts without the storage the
+    operator asked for.
+    """
+    if persist_dir is None:
+        if kaggle_dataset:
+            raise PersistError("a Kaggle dataset needs a persist directory to upload from")
+        return None
+    if Path(persist_dir).resolve() == Path(ckpt_dir).resolve():
+        raise PersistError("the persist directory must differ from the run's checkpoint directory")
+    uploader = None
+    if kaggle_dataset:
+        uploader = KaggleDatasetUploader(kaggle_dataset, allow_existing=allow_existing)
+        problem = uploader.preflight()
+        if problem:
+            raise PersistError(f"Kaggle upload not possible: {problem}")
+    mirror = CheckpointMirror(ckpt_dir, persist_dir, uploader, poll_seconds=poll_seconds).open()
+    mirror.start()
+    return mirror

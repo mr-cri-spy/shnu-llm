@@ -27,6 +27,21 @@ tested against a stand-in `kaggle` command; it has not yet run against real Kagg
 
 ## Use
 
+From the pretraining launcher (checks persistence before any data download or training step):
+
+```bash
+python scripts/train.py --config configs/t4.json \
+    --persist-dir /kaggle/working/persist \
+    --persist-kaggle-dataset kirancrispy/<new-private-slug>   # optional
+```
+
+On Colab, point `--persist-dir` at a mounted Drive folder and leave out the Kaggle flag. The final
+report (`evaluation/final_report.json`) lists the persisted checkpoints and the upload result.
+Verified end to end on CPU (40-step smoke run): the persisted `checkpoint_latest.pt` matched
+`SHA256SUMS`, and its start-weights hash passed `verify_random_init`.
+
+From Python:
+
 ```python
 from shnu_llm.checkpoint_mirror import CheckpointMirror, KaggleDatasetUploader
 
