@@ -53,17 +53,28 @@ def test_mapped_weights_reproduce_shnu_logits(kw):
 
 
 def test_without_the_permutation_logits_differ():
-    # guards the test above: the reference really uses half-split RoPE
+    # guards the test above: the reference really uses half-split RoPE. With the default
+    # 0.02 init, attention barely moves the logits, so its weights are scaled up first.
     cfg = cfg_of()
     m = random_model(cfg)
-    lsd = to_llama_state_dict(m.state_dict(), cfg)
-    for i in range(cfg.n_layers):
-        lsd[f"model.layers.{i}.self_attn.q_proj.weight"] = m.blocks[i].attn.q_proj.weight.detach()
-        lsd[f"model.layers.{i}.self_attn.k_proj.weight"] = m.blocks[i].attn.k_proj.weight.detach()
+    with torch.no_grad():
+        for blk in m.blocks:
+            blk.attn.q_proj.weight.mul_(20)
+            blk.attn.k_proj.weight.mul_(20)
+            blk.attn.v_proj.weight.mul_(10)
+            blk.attn.o_proj.weight.mul_(10)
+    lcfg = llama_config(cfg, 2, 3, 0)
     x = torch.randint(0, cfg.vocab_size, (1, cfg.block_size), generator=torch.Generator().manual_seed(1))
     with torch.no_grad():
         ref = m(x)[0]
-    assert (ref - reference_forward(lsd, llama_config(cfg, 2, 3, 0), x)).abs().max() > 1e-3
+    lsd = to_llama_state_dict(m.state_dict(), cfg)
+    right = (ref - reference_forward(lsd, lcfg, x)).abs().max()
+    for i in range(cfg.n_layers):
+        lsd[f"model.layers.{i}.self_attn.q_proj.weight"] = m.blocks[i].attn.q_proj.weight.detach()
+        lsd[f"model.layers.{i}.self_attn.k_proj.weight"] = m.blocks[i].attn.k_proj.weight.detach()
+    wrong = (ref - reference_forward(lsd, lcfg, x)).abs().max()
+    assert right < 1e-4
+    assert wrong > 1e-2
 
 
 def test_names_config_and_tie_checks():
