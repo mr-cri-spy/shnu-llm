@@ -1,5 +1,10 @@
 # EXP-010 trial session (s1): 1.0 h wall, kernel kirancrispy/shnu-exp010-s1, code 4580b80
 
+> **SUPERSEDED. Do not resume from s1.** The run was restarted from step 0 at `3c90ee1` with a seeded,
+> fingerprinted init (trial r1 PASS at 10,303 tok/s, then r2). The authoritative session table is
+> `docs/experiments/EXP-010_SESSIONS.md`. The RAM preload below (`ShardedTokens(preload=True)`, now the
+> runner default) works alongside that log's local-disk copy and applies only to sessions built after it.
+
 Stop-rule checks from the registration: all pass.
 - Loss is finite and decreasing. Train loss by step (kernel log): 0 → 9.8418, 100 → 6.8300,
   200 → 5.8541, 300 → 5.3919, 400 → 5.1381, 500 → 4.8294, 600 → 4.7048, 700 → 4.4770, 800 → 4.4249.
