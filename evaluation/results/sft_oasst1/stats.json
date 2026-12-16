@@ -1,0 +1,43 @@
+{
+  "dataset": "OpenAssistant/oasst1",
+  "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+  "license": "apache-2.0",
+  "block_size": 512,
+  "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017",
+  "train": {
+    "rows": 84437,
+    "threads": 3482,
+    "kept": 2827,
+    "dropped_no_fitting_prefix": 655,
+    "kept_but_cut_at_turn_boundary": 1492,
+    "kept_tokens_total": 824392,
+    "kept_tokens_p50_p90_max": [
+      297,
+      467,
+      512
+    ],
+    "full_thread_tokens_p50_p90": [
+      417,
+      937
+    ],
+    "full_threads_fitting_uncut": 2149
+  },
+  "val": {
+    "rows": 4401,
+    "threads": 188,
+    "kept": 156,
+    "dropped_no_fitting_prefix": 32,
+    "kept_but_cut_at_turn_boundary": 75,
+    "kept_tokens_total": 45762,
+    "kept_tokens_p50_p90_max": [
+      303,
+      475,
+      512
+    ],
+    "full_thread_tokens_p50_p90": [
+      399,
+      967
+    ],
+    "full_threads_fitting_uncut": 120
+  }
+}
