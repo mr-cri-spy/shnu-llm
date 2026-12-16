@@ -22,3 +22,15 @@ From **r3** on, sessions are launched by the cloud session `session_01VU6n8xrZRZ
 owner's request. Before every push it checks on Kaggle that the next notebook slug
 (`kirancrispy/shnu-exp010-rN`) does not already exist, so two launchers can never run the same step range.
 If another launcher takes over, note it here first.
+
+## Both T4s from r3 on (engineering change; recipe and gates unchanged)
+Every session's `nvidia-smi` shows two Tesla T4s (Kaggle's "GPU T4 x2"); r1 and r2 trained on GPU 0
+only. From r3 the kernel launches one process per GPU with `torch.distributed.run`. `train()` wraps
+the model in DDP and each rank runs `grad_accum_steps / 2` = 2 micro-batches of 16, so the global
+batch stays at the registered 64 × 512 tokens per optimizer step, with gradients averaged once per
+step. Each rank samples its own data stream (seed + start_step + 1,000,003·rank). Like a resume, this
+changes which windows are drawn, not the recipe. Only rank 0 evaluates and writes checkpoints, with
+the same state-dict keys, so the r2 checkpoint resumes unchanged. Expected effect: roughly 1.8× the
+tokens per quota hour, measured in r3's session report (`world_size`, `tokens_per_second`).
+Tests: `tests/test_ddp_train.py` (two gloo processes: identical weights on both ranks, single writer,
+`torchrun` stop and resume).

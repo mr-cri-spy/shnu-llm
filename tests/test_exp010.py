@@ -83,4 +83,4 @@ def test_kernel_build_sets_wall_hours(tmp_path):
 def test_kernel_copies_shards_to_local_disk():
     src = open(os.path.join(ROOT, "scripts", "kaggle", "exp010_kernel.py")).read()
     assert "shutil.copytree(data, local)" in src
-    assert src.index("copytree") < src.index("cmd = [")   # training reads the local copy
+    assert src.index("copytree") < src.index("cmd = ")   # training reads the local copy

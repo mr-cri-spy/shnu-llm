@@ -38,7 +38,7 @@ def build_cfg(out_dir: str, smoke: bool = False) -> ShnuConfig:
     kw.update({k: EXP["train"][k] for k in TRAIN_KEYS})
     kw.update(out_dir=out_dir, sample_interval=10 ** 9, name="SHNU-LLM", version="exp010")
     if smoke:
-        kw.update(n_layers=1, n_heads=2, d_model=32, block_size=16, batch_size=2, grad_accum_steps=1,
+        kw.update(n_layers=1, n_heads=2, d_model=32, block_size=16, batch_size=1, grad_accum_steps=2,
                   max_steps=6, warmup_steps=2, eval_interval=3, eval_iters=2, checkpoint_interval=3,
                   log_interval=1, dtype="float32")
     return ShnuConfig(**kw)
@@ -66,6 +66,18 @@ def main(argv=None) -> int:
                     help="memory-map shards instead of loading them into RAM (default: preload)")
     a = ap.parse_args(argv)
 
+    # Data-parallel when launched by torchrun (WORLD_SIZE > 1): one process per GPU. The global
+    # batch stays at the registered 64 sequences; train() splits grad accumulation across ranks.
+    world = int(os.environ.get("WORLD_SIZE", "1"))
+    rank = int(os.environ.get("RANK", "0"))
+    if world > 1:
+        import datetime
+        import torch.distributed as tdist
+        if a.device == "cuda":
+            torch.cuda.set_device(int(os.environ.get("LOCAL_RANK", rank)))
+        tdist.init_process_group("nccl" if a.device == "cuda" else "gloo",
+                                 timeout=datetime.timedelta(minutes=60))
+
     cfg = build_cfg(a.out, a.smoke)
     check_data(a.data, a.smoke)
     set_seed(cfg.seed)  # registered seed; makes the step-0 weights reproducible and verifiable
@@ -87,9 +99,15 @@ def main(argv=None) -> int:
     r = train(model, ds, cfg, a.device, resume_from=a.resume, verbose=True, keep_last_checkpoints=1,
               max_wall_seconds=a.wall_hours * 3600)
     end = r.get("step", r.get("steps"))
+    if world > 1:
+        import torch.distributed as tdist
+        tdist.barrier()
+        tdist.destroy_process_group()
+        if rank != 0:
+            return 0
     log = r["log"]
     report = {
-        "experiment": "EXP-010", "smoke": a.smoke, "device": a.device,
+        "experiment": "EXP-010", "smoke": a.smoke, "device": a.device, "world_size": world,
         "gpu": torch.cuda.get_device_name(0) if a.device == "cuda" else None,
         "start_step": r["start_step"], "end_step": end, "max_steps": cfg.max_steps,
         "finished": "stopped" not in r, "wall_s": round(time.time() - t0, 1), "data_load_s": load_s,

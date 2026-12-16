@@ -39,7 +39,14 @@ if not os.path.isdir(local):
 data = local
 print(f"shards copied to {local} in {time.time() - t:.0f}s", flush=True)
 print("data:", data, "| resume:", resume, flush=True)
-cmd = [sys.executable, f"{REPO}/scripts/run_exp010.py", "--data", data, "--out", OUT,
+# Kaggle's "GPU T4 x2" machine has two T4s; sessions up to r2 used only GPU 0. One process per GPU
+# (DDP via torchrun) roughly doubles training per quota hour with the same 64-sequence global batch.
+ngpu = int(subprocess.run([sys.executable, "-c", "import torch;print(torch.cuda.device_count())"],
+                          capture_output=True, text=True).stdout.strip() or 0)
+launcher = ([sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={ngpu}"]
+            if ngpu > 1 else [sys.executable])
+print("GPUs:", ngpu, "| launcher:", " ".join(launcher[1:]) or "python", flush=True)
+cmd = launcher + [f"{REPO}/scripts/run_exp010.py", "--data", data, "--out", OUT,
        "--wall-hours", str(float(WALL_HOURS))]
 if resume:
     cmd += ["--resume", resume]

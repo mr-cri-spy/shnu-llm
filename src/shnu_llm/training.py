@@ -125,10 +125,25 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
           max_wall_seconds: Optional[float] = None):
     """Train to ``cfg.max_steps``. With ``max_wall_seconds`` the loop stops cleanly once that much
     time has passed (e.g. before a 12 h Kaggle session ends), writes ``checkpoint_latest.pt`` at
-    the next step boundary and returns ``{"stopped": "time_budget", ...}`` for a later resume."""
+    the next step boundary and returns ``{"stopped": "time_budget", ...}`` for a later resume.
+
+    Data-parallel: if ``torch.distributed`` is initialised with world size W > 1, the model is
+    wrapped in DistributedDataParallel and each rank runs ``grad_accum_steps / W`` micro-batches,
+    so the global batch (and every registered recipe number) is unchanged. Gradients are averaged
+    once per optimizer step; each rank draws its own data stream; only rank 0 evaluates, samples,
+    writes checkpoints/logs and prints. The time-budget stop is decided on rank 0 and broadcast."""
     os.makedirs(os.path.join(cfg.out_dir, "checkpoints"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "samples"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "logs"), exist_ok=True)
+
+    import torch.distributed as tdist
+    world = tdist.get_world_size() if tdist.is_available() and tdist.is_initialized() else 1
+    rank = tdist.get_rank() if world > 1 else 0
+    main_rank = rank == 0
+    verbose = verbose and main_rank
+    if cfg.grad_accum_steps % world:
+        raise ValueError(f"grad_accum_steps {cfg.grad_accum_steps} not divisible by world size {world}")
+    local_accum = cfg.grad_accum_steps // world
 
     model.to(device)
     optimizer = configure_optimizer(model, cfg)
@@ -173,18 +188,35 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     _emit(status_cb, "resume" if (resume_from and os.path.exists(resume_from)) else "start",
           step=start_step, best_val=best_val)
 
-    gen = torch.Generator().manual_seed(cfg.seed + start_step)
+    gen = torch.Generator().manual_seed(cfg.seed + start_step + 1_000_003 * rank)
+    raw_model = model
+    if world > 1:
+        from torch.nn.parallel import DistributedDataParallel as DDP
+        model = DDP(model, device_ids=[torch.cuda.current_device()] if device == "cuda" else None)
+
+    def barrier():
+        if world > 1:
+            tdist.barrier()
+
     model.train()
     t0 = time.time()
     tokens_per_step = cfg.batch_size * cfg.grad_accum_steps * cfg.block_size
     running = None
 
     for step in range(start_step, cfg.max_steps):
-        if max_wall_seconds is not None and step > start_step and time.time() - t0 >= max_wall_seconds:
+        stop = max_wall_seconds is not None and step > start_step and time.time() - t0 >= max_wall_seconds
+        if world > 1:
+            flag = torch.tensor([1.0 if stop else 0.0], device=device)
+            tdist.broadcast(flag, 0)
+            stop = bool(flag.item())
+        if stop:
             latest = os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt")
-            save_checkpoint(latest, model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
-            with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
-                json.dump(log, f, indent=2)
+            if main_rank:
+                save_checkpoint(latest, raw_model, optimizer, cfg, step, best_val, log, scaler=scaler,
+                                provenance=provenance)
+                with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
+                    json.dump(log, f, indent=2)
+            barrier()
             _emit(status_cb, "time_budget", step=step, best_val=best_val, latest=latest)
             return {"stopped": "time_budget", "step": step, "start_step": start_step,
                     "best_val_loss": best_val, "train_time_s": time.time() - t0,
@@ -195,13 +227,15 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
 
         optimizer.zero_grad(set_to_none=True)
         loss_accum = 0.0
-        for _ in range(cfg.grad_accum_steps):
+        for micro in range(local_accum):
             x, y = datasets["train"].get_batch(cfg.batch_size, gen)
-            with ctx:
-                # label smoothing applies to the TRAIN loss only; val/eval stay unsmoothed
-                _, loss = model(x, y, label_smoothing=label_smoothing)
-                loss = loss / cfg.grad_accum_steps
-            scaler.scale(loss).backward()
+            sync = (model.no_sync() if world > 1 and micro < local_accum - 1 else _nullcontext())
+            with sync:
+                with ctx:
+                    # label smoothing applies to the TRAIN loss only; val/eval stay unsmoothed
+                    _, loss = model(x, y, label_smoothing=label_smoothing)
+                    loss = loss / local_accum      # DDP then averages over ranks -> 1/grad_accum_steps
+                scaler.scale(loss).backward()
             loss_accum += loss.item()
         if cfg.grad_clip > 0:
             scaler.unscale_(optimizer)
@@ -209,6 +243,10 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         scaler.step(optimizer)
         scaler.update()
 
+        if world > 1 and step % cfg.log_interval == 0:       # log the mean over ranks
+            la = torch.tensor([loss_accum], device=device)
+            tdist.all_reduce(la)
+            loss_accum = la.item() / world
         running = loss_accum if running is None else 0.9 * running + 0.1 * loss_accum
         if verbose and step % cfg.log_interval == 0:
             dt = time.time() - t0
@@ -218,8 +256,10 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
                   f"| lr {lr:.2e} | {tps:8.0f} tok/s | {mem:.2f}GB")
 
         # periodic validation
-        if step > 0 and step % cfg.eval_interval == 0:
-            metrics = estimate_loss(model, datasets, cfg, gen, ctx)
+        if step > 0 and step % cfg.eval_interval == 0 and not main_rank:
+            barrier()
+        elif step > 0 and step % cfg.eval_interval == 0:
+            metrics = estimate_loss(raw_model, datasets, cfg, gen, ctx)
             log["step"].append(step)
             log["train_loss"].append(metrics["train"])
             log["val_loss"].append(metrics["val"])
@@ -232,13 +272,14 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             if metrics["val"] < best_val:
                 best_val = metrics["val"]
                 save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_best.pt"),
-                                model, optimizer, cfg, step, best_val, log, provenance=provenance)
+                                raw_model, optimizer, cfg, step, best_val, log, provenance=provenance)
             _emit(status_cb, "eval", step=step, train_loss=metrics["train"],
                   val_loss=metrics["val"], best_val=best_val)
+            barrier()
 
         # periodic sampling
-        if tokenizer is not None and step > 0 and step % cfg.sample_interval == 0:
-            sample = sample_text(model, tokenizer, cfg, device, sample_prompt,
+        if main_rank and tokenizer is not None and step > 0 and step % cfg.sample_interval == 0:
+            sample = sample_text(raw_model, tokenizer, cfg, device, sample_prompt,
                                  max_new_tokens=120, temperature=0.8, top_k=50, eos_id=eos_id)
             with open(os.path.join(cfg.out_dir, "samples", f"step_{step}.txt"), "w") as f:
                 f.write(sample)
@@ -247,20 +288,27 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
 
         # periodic checkpoint (bounded storage: keep only the newest `keep_last_checkpoints`)
         if step > 0 and step % cfg.checkpoint_interval == 0:
-            save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", f"checkpoint_step_{step:06d}.pt"),
-                            model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
-            save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                            model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
-            prune_checkpoints(os.path.join(cfg.out_dir, "checkpoints"), keep_last_checkpoints)
-            _emit(status_cb, "checkpoint", step=step, best_val=best_val,
-                  latest=os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"))
+            if main_rank:
+                save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", f"checkpoint_step_{step:06d}.pt"),
+                                raw_model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
+                save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
+                                raw_model, optimizer, cfg, step, best_val, log, scaler=scaler, provenance=provenance)
+                prune_checkpoints(os.path.join(cfg.out_dir, "checkpoints"), keep_last_checkpoints)
+                _emit(status_cb, "checkpoint", step=step, best_val=best_val,
+                      latest=os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"))
+            barrier()
 
-    # final eval + checkpoint
-    metrics = estimate_loss(model, datasets, cfg, gen, ctx)
+    # final eval + checkpoint (rank 0)
+    if not main_rank:
+        barrier()
+        return {"rank": rank, "steps": cfg.max_steps, "start_step": start_step,
+                "train_time_s": time.time() - t0, "tokens_seen": 0, "log": log}
+    metrics = estimate_loss(raw_model, datasets, cfg, gen, ctx)
     save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                    model, optimizer, cfg, cfg.max_steps, best_val, log, scaler=scaler, provenance=provenance)
+                    raw_model, optimizer, cfg, cfg.max_steps, best_val, log, scaler=scaler, provenance=provenance)
     with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
         json.dump(log, f, indent=2)
+    barrier()
     total_time = time.time() - t0
     _emit(status_cb, "complete", step=cfg.max_steps, train_loss=metrics["train"],
           val_loss=metrics["val"], best_val=best_val, elapsed_seconds=total_time)
