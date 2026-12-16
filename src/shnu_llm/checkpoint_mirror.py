@@ -101,6 +101,7 @@ def _write_atomic(dst: Path, text: str) -> None:
         fh.flush()
         os.fsync(fh.fileno())
     os.replace(tmp, dst)
+    _fsync_dir(dst.parent)
 
 
 class KaggleDatasetUploader:
@@ -188,6 +189,7 @@ class CheckpointMirror:
         self.uploads: list = []
         self.errors: list = []
         self._pending_upload = False
+        self._index_dirty = False          # manifest/SHA256SUMS need rewriting
         self._failures, self._last_failure = 0, 0.0
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -216,7 +218,7 @@ class CheckpointMirror:
             self._thread.join(timeout=max(30.0, self.poll_seconds * 3))
         if final_sync:
             self._safe(lambda: self.sync_once(force_upload=True))
-        self._log("stop")
+        self._safe(lambda: self._log("stop"))
         return self.status()
 
     def _loop(self) -> None:
@@ -245,9 +247,9 @@ class CheckpointMirror:
                 outcome = self._copy(name)
                 if outcome == "copied":
                     copied.append(name)
-            if copied:
-                self._write_manifest()
-                self._pending_upload = True
+            if self._index_dirty:
+                self._write_manifest()        # retried on the next poll if this raises
+                self._index_dirty = False
             upload = self._maybe_upload(force_upload, f"{len(self.manifest)} checkpoints; "
                                         f"latest copy {copied[-1] if copied else '-'}")
             return {"utc": _utc(), "copied": copied, "upload": upload, "persisted": sorted(self.manifest)}
@@ -262,7 +264,7 @@ class CheckpointMirror:
         if self._source_stat.get(name) == stat_key:
             return "unchanged"
         dst = self.persist_dir / name
-        if name not in _REPLACEABLE and dst.exists():
+        if name not in _REPLACEABLE and name in self.manifest:   # only a verified copy is kept
             self._source_stat[name] = stat_key
             self._log("kept_existing", file=name, reason="step checkpoints are never overwritten")
             return "kept"
@@ -271,6 +273,7 @@ class CheckpointMirror:
         try:
             digest = _copy_and_hash(src, stage)
             if self.validator is not None and not self.validator(stage):
+                self._source_stat[name] = stat_key  # don't recopy the same bad file every poll
                 self._log("rejected", file=name, sha256=digest, reason="validator failed")
                 return "rejected"
             os.replace(stage, dst)
@@ -284,6 +287,7 @@ class CheckpointMirror:
         self.manifest[name] = {"sha256": digest, "bytes": dst.stat().st_size,
                                "step": int(step.group(1)) if step else None, "copied_utc": _utc()}
         self._source_stat[name] = stat_key
+        self._index_dirty = self._pending_upload = True   # before the log write, which can fail
         self._log("copied", file=name, sha256=digest, bytes=self.manifest[name]["bytes"],
                   seconds=round(time.perf_counter() - started, 2))
         return "copied"
@@ -316,9 +320,10 @@ class CheckpointMirror:
     # ---------------------------------------------------------------- reporting
     def verify(self) -> dict:
         """Re-hash every persisted copy against the manifest."""
-        bad = [n for n, m in self.manifest.items()
-               if not (self.persist_dir / n).is_file() or _sha256(self.persist_dir / n) != m["sha256"]]
-        return {"checked": len(self.manifest), "mismatched": bad, "ok": not bad}
+        with self._lock:
+            bad = [n for n, m in self.manifest.items()
+                   if not (self.persist_dir / n).is_file() or _sha256(self.persist_dir / n) != m["sha256"]]
+            return {"checked": len(self.manifest), "mismatched": bad, "ok": not bad}
 
     def status(self) -> dict:
         last = self.uploads[-1] if self.uploads else None
@@ -330,3 +335,28 @@ class CheckpointMirror:
         line = json.dumps({"utc": _utc(), "event": event, **fields}, default=str)
         with open(self.persist_dir / LOG_FILE, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
+
+
+def mirror_for_training(ckpt_dir, persist_dir=None, kaggle_dataset: Optional[str] = None,
+                        allow_existing: bool = False, poll_seconds: float = 15.0) -> Optional[CheckpointMirror]:
+    """Build and open a started mirror for a training launcher, or None when persistence is off.
+
+    Fails fast, before any training step, if the arguments are inconsistent or the Kaggle upload
+    cannot work (missing CLI or credentials), so a long run never starts without the storage the
+    operator asked for.
+    """
+    if persist_dir is None:
+        if kaggle_dataset:
+            raise PersistError("a Kaggle dataset needs a persist directory to upload from")
+        return None
+    if Path(persist_dir).resolve() == Path(ckpt_dir).resolve():
+        raise PersistError("the persist directory must differ from the run's checkpoint directory")
+    uploader = None
+    if kaggle_dataset:
+        uploader = KaggleDatasetUploader(kaggle_dataset, allow_existing=allow_existing)
+        problem = uploader.preflight()
+        if problem:
+            raise PersistError(f"Kaggle upload not possible: {problem}")
+    mirror = CheckpointMirror(ckpt_dir, persist_dir, uploader, poll_seconds=poll_seconds).open()
+    mirror.start()
+    return mirror

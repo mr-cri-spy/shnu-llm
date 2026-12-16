@@ -91,6 +91,12 @@ def test_validator_rejects_bad_copy(tmp_path):
     _write(ck / "checkpoint_step_000001.pt", b"x")
     assert m.sync_once()["copied"] == []
     assert not (persist / "checkpoint_step_000001.pt").exists()
+    m.sync_once()
+    log = (persist / "PERSIST_LOG.jsonl").read_text()
+    assert log.count('"rejected"') == 1                         # same bad file not retried every poll
+    _write(ck / "checkpoint_step_000001.pt", b"xy")              # a changed file is checked again
+    m.sync_once()
+    assert (persist / "PERSIST_LOG.jsonl").read_text().count('"rejected"') == 2
 
 
 def test_mirror_during_real_training_run(tmp_path):
@@ -182,3 +188,75 @@ def test_failed_upload_does_not_break_or_lose_copies(tmp_path, monkeypatch):
 def test_invalid_dataset_id_rejected():
     with pytest.raises(PersistError):
         KaggleDatasetUploader("no-owner-slug")
+
+
+def test_failed_index_write_is_retried_and_upload_not_lost(tmp_path, monkeypatch):
+    cli, store = _fake_kaggle(tmp_path)
+    monkeypatch.setenv("KAGGLE_USERNAME", "someone")
+    monkeypatch.setenv("KAGGLE_KEY", "k")
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist, uploader=KaggleDatasetUploader("someone/shnu-z-test", cli=cli)).open()
+    _write(ck / "checkpoint_step_000002.pt", b"a")
+    assert m.sync_once()["upload"]["ok"]
+    _write(ck / "checkpoint_step_000004.pt", b"b")
+    real = m._write_manifest
+    monkeypatch.setattr(m, "_write_manifest", lambda: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        m.sync_once()
+    monkeypatch.setattr(m, "_write_manifest", real)
+    r = m.sync_once()                                          # source unchanged, but work resumes
+    assert r["upload"]["ok"]
+    assert "checkpoint_step_000004.pt" in (persist / "SHA256SUMS").read_text()
+    assert "checkpoint_step_000004.pt" in os.listdir(store / "v1")
+
+
+def test_untracked_step_file_in_persist_dir_is_recopied(tmp_path):
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist).open()
+    _write(ck / "checkpoint_step_000002.pt", b"good")
+    (persist / "checkpoint_step_000002.pt").write_bytes(b"torn")   # e.g. left by a crash before verification
+    assert m.sync_once()["copied"] == ["checkpoint_step_000002.pt"]
+    assert (persist / "checkpoint_step_000002.pt").read_bytes() == b"good"
+    assert m.verify()["ok"]
+
+
+def test_stop_does_not_raise_when_persist_dir_is_gone(tmp_path):
+    import shutil
+    ck, persist = tmp_path / "ck", tmp_path / "persist"
+    m = CheckpointMirror(ck, persist).open()
+    shutil.rmtree(persist)
+    status = m.stop()
+    assert status["errors"]
+
+
+def test_mirror_for_training_validates_and_runs(tmp_path, monkeypatch):
+    from shnu_llm.checkpoint_mirror import mirror_for_training
+    ck = tmp_path / "run" / "checkpoints"
+    assert mirror_for_training(ck) is None
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, None, "someone/shnu-a-test")          # dataset without folder
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, ck)                                    # same folder as the run
+    monkeypatch.delenv("KAGGLE_USERNAME", raising=False)
+    monkeypatch.delenv("KAGGLE_KEY", raising=False)
+    monkeypatch.delenv("KAGGLE_API_TOKEN", raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))                          # no ~/.kaggle/kaggle.json
+    with pytest.raises(PersistError):
+        mirror_for_training(ck, tmp_path / "p0", "someone/shnu-a-test")  # no CLI/credentials
+    m = mirror_for_training(ck, tmp_path / "p1", poll_seconds=0.05)
+    _write(ck / "checkpoint_step_000002.pt", b"a")
+    assert "checkpoint_step_000002.pt" in m.stop()["persisted"]
+
+
+def test_train_script_refuses_to_start_without_kaggle_credentials(tmp_path):
+    import subprocess
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    cfg = os.path.join(os.path.dirname(__file__), "..", "configs", "smoke.json")
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "scripts", "train.py"),
+                        "--config", cfg, "--out-dir", str(tmp_path / "run"),
+                        "--persist-dir", str(tmp_path / "persist"),
+                        "--persist-kaggle-dataset", "someone/shnu-b-test"],
+                       capture_output=True, text=True, env=env, timeout=120)
+    assert r.returncode != 0
+    assert "checkpoint persistence" in r.stderr
+    assert not (tmp_path / "run").exists()                            # stopped before any work

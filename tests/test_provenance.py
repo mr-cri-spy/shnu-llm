@@ -40,6 +40,8 @@ def test_hash_is_deterministic_and_sensitive():
     sd2 = dict(sd, a=sd["a"].clone())
     sd2["a"][0] = 1e-7
     assert state_dict_sha256(sd2) != h
+    # a torch.compile-wrapped model hashes the same as the plain one
+    assert state_dict_sha256({"_orig_mod." + k: v for k, v in sd.items()}) == h
 
 
 def test_fresh_run_records_fingerprint_that_verifies(tmp_path):
@@ -108,3 +110,7 @@ def test_time_budget_stop_and_resume_keep_fingerprint(tmp_path):
     assert final["step"] == cfg.max_steps
     assert final["provenance"]["start_state_sha256"] == expected
     assert verify_random_init(cfg, expected)["match"]
+
+
+def test_scalar_tensors_hash():
+    assert len(state_dict_sha256({"counter": torch.tensor(1), "w": torch.ones(2)})) == 64
