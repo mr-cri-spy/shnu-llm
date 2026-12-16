@@ -153,3 +153,5 @@ Idle cycle: all open items need a GPU or the owner. 204 passed, 1 skipped. No mo
 Idle cycle: all open items need a GPU or the owner (EXP-010 registered, not run). 233 passed, 1 skipped. No model change.
 
 - 2026-12-15T2020Z: idle cycle (no CPU roadmap item); 248 tests pass, CI green at e846205; EXP-010 owner-side restart logged, no results in repo. See `docs/cycles/2026-12-15T2020Z.md`.
+
+- 2026-12-16T0020Z: idle cycle; merged origin/main (PRs #14, #15; resolved a both-tests conflict in tests/test_provenance.py); 257 tests pass. See `docs/cycles/2026-12-16T0020Z.md`.
