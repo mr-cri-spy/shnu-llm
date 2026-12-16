@@ -35,3 +35,12 @@ the same state-dict keys, so the r2 checkpoint resumes unchanged. Expected effec
 tokens per quota hour, measured in r3's session report (`world_size`, `tokens_per_second`).
 Tests: `tests/test_ddp_train.py` (two gloo processes: identical weights on both ranks, single writer,
 `torchrun` stop and resume).
+
+## Resume RNG warning in r2 (found 2026-12-16; fixed after r3 was pinned)
+r2 logged `RNG restore skipped (TypeError('RNG state must be a torch.ByteTensor'))`, then printed
+"RNG restored" anyway. Cause: `load_checkpoint(..., map_location="cuda")` moves the saved CUDA RNG
+states to the GPU, and `torch.cuda.set_rng_state_all` accepts only CPU ByteTensors. **No effect on
+EXP-010:** dropout is 0 and training batches come from a generator seeded from `seed + start_step`
+(+ rank), not from the global RNG. Fixed in `training._restore_rng` (states copied to CPU; the log
+now says "RNG NOT restored" when it fails); `tests/test_rng_restore.py` fails without the fix.
+r3 runs pinned `051e54e` and is unaffected; later sessions may use the fixed commit.

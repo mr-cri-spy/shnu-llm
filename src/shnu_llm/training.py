@@ -93,6 +93,26 @@ def load_checkpoint(path, model, optimizer=None, map_location="cpu"):
     return ckpt
 
 
+def _cpu_byte(t):
+    """RNG states must be CPU ByteTensors; a checkpoint loaded with map_location="cuda" moves them."""
+    return t.to("cpu") if hasattr(t, "to") else t
+
+
+def _restore_rng(ckpt: dict, device: str, verbose: bool = False) -> bool:
+    try:
+        if ckpt.get("torch_rng_state") is not None:
+            torch.set_rng_state(_cpu_byte(ckpt["torch_rng_state"]))
+        if ckpt.get("numpy_rng_state") is not None:
+            np.random.set_state(ckpt["numpy_rng_state"])
+        if device == "cuda" and ckpt.get("cuda_rng_state") is not None:
+            torch.cuda.set_rng_state_all([_cpu_byte(t) for t in ckpt["cuda_rng_state"]])
+        return True
+    except Exception as e:
+        if verbose:
+            print(f"[resume] RNG restore skipped ({e!r})")
+        return False
+
+
 def prune_checkpoints(ckpt_dir: str, keep_last: int = 2):
     """Keep only the newest `keep_last` numbered step checkpoints (checkpoint_latest.pt
     and checkpoint_best.pt are never pruned), bounding durable storage."""
@@ -165,19 +185,10 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         if ckpt.get("scaler") is not None and scaler.is_enabled():
             scaler.load_state_dict(ckpt["scaler"])
         # restore RNG state where available so a resumed run continues the same stream
-        try:
-            if ckpt.get("torch_rng_state") is not None:
-                torch.set_rng_state(ckpt["torch_rng_state"].to("cpu") if hasattr(ckpt["torch_rng_state"], "to")
-                                    else ckpt["torch_rng_state"])
-            if ckpt.get("numpy_rng_state") is not None:
-                np.random.set_state(ckpt["numpy_rng_state"])
-            if device == "cuda" and ckpt.get("cuda_rng_state") is not None:
-                torch.cuda.set_rng_state_all(ckpt["cuda_rng_state"])
-        except Exception as e:
-            if verbose:
-                print(f"[resume] RNG restore skipped ({e!r})")
+        rng_ok = _restore_rng(ckpt, device, verbose)
         if verbose:
-            print(f"[resume] from step {start_step} (best_val={best_val:.4f}); RNG restored")
+            print(f"[resume] from step {start_step} (best_val={best_val:.4f}); "
+                  f"RNG {'restored' if rng_ok else 'NOT restored'}")
 
     # proof of starting point: hash of this run's step-0 weights, carried forward on resume
     if resume_from and os.path.exists(resume_from):
