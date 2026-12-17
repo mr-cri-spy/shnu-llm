@@ -122,7 +122,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
           lr_schedule: str = "cosine", wsd_decay_frac: float = 0.2, wsd_shape: str = "1-sqrt"):
     """Train ``model``. ``optimizer``/``lr_schedule`` default to the v0.2 recipe
     (AdamW, cosine); ``"muon"`` and ``"wsd"`` are the opt-in options in
-    ``shnu_llm.optim`` (EXP-010). Non-default options are stored in checkpoints
+    ``shnu_llm.optim`` (EXP-014). Non-default options are stored in checkpoints
     and must match on resume."""
     from .optim import build_optimizer, lr_at
     train_options = {"optimizer": optimizer, "lr_schedule": lr_schedule,

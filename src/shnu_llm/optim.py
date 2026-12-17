@@ -11,7 +11,7 @@ Muon
     so its RMS matches AdamW's and the AdamW learning rate and weight decay can be
     reused unchanged. That paper reports Muon needing about 52 % of AdamW's training
     FLOPs to reach the same loss under compute-optimal training (models up to a few
-    billion parameters). Whether that holds at SHNU's 34M-125M scale is what EXP-010
+    billion parameters). Whether that holds at SHNU's 34M-125M scale is what EXP-014
     measures; nothing here is evidence of a gain.
 
     Muon only updates 2-D weight matrices inside the transformer blocks. Embeddings

@@ -1,7 +1,7 @@
 import json, os
 R = os.path.join(os.path.dirname(__file__), "..")
-C = json.load(open(os.path.join(R, "configs/exp010.json")))
-D = open(os.path.join(R, "docs/experiments/EXP-010.md")).read()
+C = json.load(open(os.path.join(R, "configs/exp014.json")))
+D = open(os.path.join(R, "docs/experiments/EXP-014.md")).read()
 
 
 def test_pinned_single_variable():

@@ -1,10 +1,10 @@
 {
   "config_schema_version": 1,
   "experiment": {
-    "id": "EXP-010",
+    "id": "EXP-014",
     "title": "Muon vs AdamW: tokens to reach the same validation loss (34M, short horizon)",
     "status": "REGISTERED, NOT RUN",
-    "registration": "docs/experiments/EXP-010.md",
+    "registration": "docs/experiments/EXP-014.md",
     "registered_on": "2026-12-15",
     "changed_variables": [
       "optimizer=muon (Muon on 2-D block weights, AdamW elsewhere, same lr and weight decay)"
