@@ -59,7 +59,8 @@ def estimate_loss(model, datasets: dict, cfg: ShnuConfig, gen: torch.Generator, 
     return out
 
 
-def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None, provenance=None):
+def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=None, extra=None,
+                    provenance=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     ckpt = {
         "model": model.state_dict(),
@@ -71,6 +72,8 @@ def save_checkpoint(path, model, optimizer, cfg, step, best_val, log, rng_state=
         "torch_rng_state": torch.get_rng_state(),
         "numpy_rng_state": np.random.get_state(),
     }
+    if extra:
+        ckpt.update(extra)
     if provenance is not None:
         ckpt["provenance"] = provenance
     if rng_state is not None:
@@ -119,13 +122,26 @@ def _emit(status_cb, event: str, **kw):
 def train(model, datasets, cfg: ShnuConfig, device: str,
           resume_from: Optional[str] = None, verbose: bool = True,
           tokenizer=None, eos_id=None, sample_prompt="\n", keep_last_checkpoints: int = 2,
-          status_cb=None, label_smoothing: float = 0.0):
+          status_cb=None, label_smoothing: float = 0.0, optimizer: str = "adamw",
+          lr_schedule: str = "cosine", wsd_decay_frac: float = 0.2, wsd_shape: str = "1-sqrt"):
+    """Train ``model``. ``optimizer``/``lr_schedule`` default to the v0.2 recipe
+    (AdamW, cosine); ``"muon"`` and ``"wsd"`` are the opt-in options in
+    ``shnu_llm.optim`` (EXP-014). Non-default options are stored in checkpoints
+    and must match on resume."""
+    from .optim import build_optimizer, lr_at
+    train_options = {"optimizer": optimizer, "lr_schedule": lr_schedule,
+                     "wsd_decay_frac": wsd_decay_frac, "wsd_shape": wsd_shape}
+    default_options = {"optimizer": "adamw", "lr_schedule": "cosine",
+                       "wsd_decay_frac": 0.2, "wsd_shape": "1-sqrt"}
+    # checkpoints of the default recipe stay byte-for-byte in the v0.2 layout
+    ckpt_extra = None if train_options == default_options else {"train_options": train_options}
+    lr_at(0, cfg, lr_schedule, wsd_decay_frac, wsd_shape)  # validate options before any work
     os.makedirs(os.path.join(cfg.out_dir, "checkpoints"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "samples"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "logs"), exist_ok=True)
 
     model.to(device)
-    optimizer = configure_optimizer(model, cfg)
+    opt = build_optimizer(model, cfg, optimizer)
     ptdtype = resolve_dtype(cfg, device)
     use_amp = device == "cuda" and ptdtype in (torch.float16, torch.bfloat16)
     ctx = (torch.autocast(device_type="cuda", dtype=ptdtype) if use_amp
@@ -137,7 +153,12 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     start_step, best_val = 0, float("inf")
     log = {"step": [], "train_loss": [], "val_loss": [], "lr": []}
     if resume_from and os.path.exists(resume_from):
-        ckpt = load_checkpoint(resume_from, model, optimizer, map_location=device)
+        prev = torch.load(resume_from, map_location="cpu", weights_only=False).get(
+            "train_options", default_options)
+        if prev != train_options:
+            raise ValueError(f"cannot resume {resume_from}: it was trained with {prev}, "
+                             f"this run asks for {train_options}")
+        ckpt = load_checkpoint(resume_from, model, opt, map_location=device)
         start_step = ckpt.get("step", 0)
         best_val = ckpt.get("best_val", float("inf"))
         log = ckpt.get("log", log)
@@ -172,11 +193,11 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     running = None
 
     for step in range(start_step, cfg.max_steps):
-        lr = get_lr(step, cfg)
-        for pg in optimizer.param_groups:
+        lr = lr_at(step, cfg, lr_schedule, wsd_decay_frac, wsd_shape)
+        for pg in opt.param_groups:
             pg["lr"] = lr
 
-        optimizer.zero_grad(set_to_none=True)
+        opt.zero_grad(set_to_none=True)
         loss_accum = 0.0
         for _ in range(cfg.grad_accum_steps):
             x, y = datasets["train"].get_batch(cfg.batch_size, gen)
@@ -187,9 +208,9 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             scaler.scale(loss).backward()
             loss_accum += loss.item()
         if cfg.grad_clip > 0:
-            scaler.unscale_(optimizer)
+            scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
-        scaler.step(optimizer)
+        scaler.step(opt)
         scaler.update()
 
         running = loss_accum if running is None else 0.9 * running + 0.1 * loss_accum
@@ -213,7 +234,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             if metrics["val"] < best_val:
                 best_val = metrics["val"]
                 save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_best.pt"),
-                                model, optimizer, cfg, step, best_val, log, provenance=provenance)
+                                model, opt, cfg, step, best_val, log, extra=ckpt_extra, provenance=provenance)
             _emit(status_cb, "eval", step=step, train_loss=metrics["train"],
                   val_loss=metrics["val"], best_val=best_val)
 
@@ -229,9 +250,9 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
         # periodic checkpoint (bounded storage: keep only the newest `keep_last_checkpoints`)
         if step > 0 and step % cfg.checkpoint_interval == 0:
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", f"checkpoint_step_{step:06d}.pt"),
-                            model, optimizer, cfg, step, best_val, log, provenance=provenance)
+                            model, opt, cfg, step, best_val, log, extra=ckpt_extra, provenance=provenance)
             save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                            model, optimizer, cfg, step, best_val, log, provenance=provenance)
+                            model, opt, cfg, step, best_val, log, extra=ckpt_extra, provenance=provenance)
             prune_checkpoints(os.path.join(cfg.out_dir, "checkpoints"), keep_last_checkpoints)
             _emit(status_cb, "checkpoint", step=step, best_val=best_val,
                   latest=os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"))
@@ -239,7 +260,7 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     # final eval + checkpoint
     metrics = estimate_loss(model, datasets, cfg, gen, ctx)
     save_checkpoint(os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt"),
-                    model, optimizer, cfg, cfg.max_steps, best_val, log, provenance=provenance)
+                    model, opt, cfg, cfg.max_steps, best_val, log, extra=ckpt_extra, provenance=provenance)
     with open(os.path.join(cfg.out_dir, "logs", "train_log.json"), "w") as f:
         json.dump(log, f, indent=2)
     total_time = time.time() - t0

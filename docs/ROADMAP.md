@@ -119,6 +119,11 @@ experiment. Thresholds are never edited after results exist.
 - [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
   FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
 
+- [ ] **2.5 [GPU] EXP-014 Muon vs AdamW** (compute efficiency; single variable = optimizer). Muon optimizer and
+  WSD schedule built as opt-in `train()` options (`src/shnu_llm/optim.py`, `tests/test_optim.py`; defaults are the
+  v0.2 recipe, unchanged). Registered `docs/experiments/EXP-014.md`, `configs/exp014.json`; ≈2.9 T4-h (estimate);
+  runner/kernel not built (owner decision). Rationale and ranking: `docs/COMPUTE_EFFICIENCY.md`.
+
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
 Target: ~125M-parameter model on FineWeb-Edu-class data at ~20 tokens/param ≈ 2.5B tokens.

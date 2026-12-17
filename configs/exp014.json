@@ -1,0 +1,43 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-014",
+    "title": "Muon vs AdamW: tokens to reach the same validation loss (34M, short horizon)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-014.md",
+    "registered_on": "2026-12-15",
+    "changed_variables": [
+      "optimizer=muon (Muon on 2-D block weights, AdamW elsewhere, same lr and weight decay)"
+    ]
+  },
+  "base_recipe": "configs/v0.2.json",
+  "overrides": {
+    "max_steps": 2000,
+    "warmup_steps": 100,
+    "eval_interval": 100,
+    "eval_iters": 100,
+    "checkpoint_interval": 500,
+    "seed": 1337
+  },
+  "arms": {
+    "A_control": {"optimizer": "adamw", "lr_schedule": "cosine"},
+    "B_treatment": {"optimizer": "muon", "lr_schedule": "cosine"}
+  },
+  "data": {
+    "train": {
+      "file": "wikitext103_train_v16000.npy",
+      "sha256": "8b5ec7cf9c41f482fe425403dcebd6508921feb1e04c244f3242b23e4e923124"
+    },
+    "val": {
+      "file": "wikitext103_val_v16000.npy",
+      "sha256": "058b710795d4a8dd6b7655a635eda645d7009b2112cccd53e7712783e5eddcb8"
+    },
+    "source": "Kaggle dataset kirancrispy/shnu-llm-v02 (the v0.2.0 streams)"
+  },
+  "gates": {
+    "G0_control_finite": true,
+    "G1_steps_to_match_max": 1500,
+    "G2_step_time_ratio_max": 1.15,
+    "G3_no_nan": true
+  }
+}
