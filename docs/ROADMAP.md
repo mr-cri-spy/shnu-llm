@@ -88,6 +88,12 @@ produced here is evidence about v0.2.0 quality.
   Gate: `pytest tests/test_load_export.py` (clean exact-logit round trip; tampered weights/config, missing manifest,
   missing entry, wrong pin all refuse; CLI generate/info). Done: see cycle 2026-12-12T2020Z.
 
+- [x] **1.12 [CPU] Llama-format export for on-device runtimes** (`scripts/export_llama.py`,
+  `src/shnu_llm/llama_compat.py`): Llama names + q/k row permutation (interleaved to half-split RoPE),
+  verified against an independent plain-PyTorch Llama forward pass (max abs logit diff ≤ 1e-4).
+  Gate: `pytest tests/test_llama_export.py`. Feeds llama.cpp GGUF for phones (`docs/MOBILE.md`);
+  the GGUF conversion and on-phone runs are owner steps, not done here.
+
 ## Phase 2 — Quality research (designed on CPU, run on GPU)
 
 Each experiment = registration doc (`docs/experiments/EXP-00N.md`) + config + fixed

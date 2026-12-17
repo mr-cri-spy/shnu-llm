@@ -59,6 +59,14 @@ def main():
     ap.add_argument("--data-max-chars", type=int, default=80_000_000,
                     help="max characters of corpus to stream")
     ap.add_argument("--out-dir", default=None, help="override output directory")
+    ap.add_argument("--persist-dir", default=None,
+                    help="durable folder that receives a verified copy of every checkpoint while "
+                         "training runs (e.g. a mounted Drive folder); must be new or empty")
+    ap.add_argument("--persist-kaggle-dataset", default=None, metavar="OWNER/SLUG",
+                    help="also upload --persist-dir as versions of this PRIVATE Kaggle dataset")
+    ap.add_argument("--persist-allow-existing", action="store_true",
+                    help="allow uploading into a Kaggle dataset that already exists "
+                         "(only after confirming it is private)")
     args = ap.parse_args()
 
     cfg_dict = json.load(open(args.config))
@@ -67,6 +75,17 @@ def main():
     if args.out_dir is not None:
         cfg_dict["out_dir"] = args.out_dir
     cfg = S.ShnuConfig(**cfg_dict)
+
+    # Fail fast on persistence problems, before data download or any training step.
+    from shnu_llm.checkpoint_mirror import PersistError, mirror_for_training
+    try:
+        mirror = mirror_for_training(os.path.join(cfg.out_dir, "checkpoints"), args.persist_dir,
+                                     args.persist_kaggle_dataset, args.persist_allow_existing)
+    except PersistError as e:
+        sys.exit(f"ERROR: checkpoint persistence: {e}")
+    if mirror is not None:
+        print("persistence:", json.dumps({"persist_dir": args.persist_dir,
+                                          "kaggle_dataset": args.persist_kaggle_dataset}))
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("environment:", json.dumps(S.env_report(device)))
@@ -111,8 +130,15 @@ def main():
 
     latest = os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt")
     resume = latest if os.path.exists(latest) else None
-    result = S.train(model, datasets, cfg, device, resume_from=resume,
-                     tokenizer=tok, eos_id=eos_id, sample_prompt="The ", verbose=True)
+    try:
+        result = S.train(model, datasets, cfg, device, resume_from=resume,
+                         tokenizer=tok, eos_id=eos_id, sample_prompt="The ", verbose=True)
+    finally:
+        persist_status = mirror.stop() if mirror is not None else None
+        if persist_status is not None:
+            print("persistence:", json.dumps({k: persist_status[k] for k in
+                                              ("uploads", "last_upload_ok", "errors")}))
+            print("persisted checkpoints:", ", ".join(sorted(persist_status["persisted"])) or "none")
 
     # Export a self-contained, reloadable model.
     final_dir = os.path.join(cfg.out_dir, "final")
@@ -134,6 +160,11 @@ def main():
         "gpu": S.env_report(device).get("gpu_name", "CPU"),
         "training_time_s": round(result["train_time_s"], 1),
         "model_export": final_dir,
+        "persistence": None if persist_status is None else {
+            "persist_dir": persist_status["persist_dir"],
+            "checkpoints": sorted(persist_status["persisted"]),
+            "uploads": persist_status["uploads"],
+            "last_upload_ok": persist_status["last_upload_ok"]},
     }
     os.makedirs(os.path.join(cfg.out_dir, "evaluation"), exist_ok=True)
     json.dump(report, open(os.path.join(cfg.out_dir, "evaluation", "final_report.json"), "w"),
