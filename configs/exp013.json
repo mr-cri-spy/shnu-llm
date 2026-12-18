@@ -1,0 +1,39 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-013",
+    "title": "The Indic token tax: how many more tokens does the SHNU tokenizer spend on Indian-language and Hinglish text than on English? (measurement, CPU, no training)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-013.md",
+    "registered_on": "2026-12-17",
+    "follows": "EXP-010 (its tokenizer, unchanged)",
+    "kind": "measurement",
+    "changed_variables": [
+      "language of the measured text: English -> Hindi (Devanagari) and Hinglish (romanized Hindi-English); Bengali, Marathi, Tamil, Telugu reported, not gated"
+    ]
+  },
+  "base_recipe": "configs/exp010.json",
+  "tokenizers": {
+    "shnu": "the EXP-010 tokenizer, sha256 1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017 (checked before measuring)",
+    "reference_reported_not_gated": "openai-community/gpt2 tokenizer.json at revision 607a30d783dfa663caf39e06633721c8d4cfcd7e (MIT)"
+  },
+  "data": {
+    "wikipedia": "wikimedia/wikipedia (CC BY-SA 3.0), configs 20231101.{en,hi,bn,mr,ta,te}, split train, rows 0-299, first 2000 characters of each article; Hub revision at registration b04c8d1ceb2f5cd4588862100d08de323dccfbaa (rows API serves the current revision; the sha256 of the fetched text is recorded)",
+    "hinglish_pairs": "findnitai/english-to-hinglish (Apache-2.0), split train, rows 0-1999, pairs with non-empty en and hi_ng; Hub revision at registration f59272a5ecb0d8e98daf661330a8daa890d59994",
+    "words": "whitespace-separated words (str.split())"
+  },
+  "metrics": {
+    "fertility": "total tokens / total words, per language (Wikipedia)",
+    "fertility_ratio": "fertility(language) / fertility(en)",
+    "paired_ratio": "sum tokens(hi_ng) / sum tokens(en) over the same sentence pairs",
+    "chars_per_token": "reported"
+  },
+  "gates": {
+    "G0_integrity": "tokenizer sha256 matches; every language has 300 articles with text; at least 1500 Hinglish pairs; all counts > 0",
+    "G1_min_hindi_fertility_ratio": 2.0,
+    "G1": "fertility_ratio(hi) >= 2.0 for the SHNU tokenizer",
+    "G2_min_hinglish_paired_ratio": 1.2,
+    "G2": "paired_ratio(Hinglish vs English) >= 1.2 for the SHNU tokenizer",
+    "PASS": "G0 and G1 and G2 (= the token tax is large enough to justify an Indic tokenizer experiment)"
+  }
+}

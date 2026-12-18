@@ -31,7 +31,13 @@ def check(cfg_path, root=ROOT):
     if not os.path.isfile(reg):
         return [f"{eid}: registration doc missing"]
     doc = open(reg).read()
-    if len(exp.get("changed_variables", [])) != 1:
+    if exp.get("kind") == "new_base_model":
+        # A new base model changes several things by design; it must say so and list them.
+        if len(exp.get("changed_variables", [])) < 2:
+            problems.append(f"{eid}: new_base_model must list its changed variables")
+        if "not a single-variable" not in doc:
+            problems.append(f"{eid}: new_base_model doc must state it is not a single-variable ablation")
+    elif len(exp.get("changed_variables", [])) != 1:
         problems.append(f"{eid}: not exactly one changed variable")
     if not os.path.isfile(os.path.join(root, cfg.get("base_recipe", "_missing_"))):
         problems.append(f"{eid}: base_recipe missing")

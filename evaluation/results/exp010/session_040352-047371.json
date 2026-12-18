@@ -1,0 +1,24 @@
+{
+  "experiment": "EXP-010",
+  "smoke": false,
+  "device": "cuda",
+  "world_size": 2,
+  "gpu": "Tesla T4",
+  "start_step": 40352,
+  "end_step": 47371,
+  "max_steps": 76900,
+  "finished": false,
+  "wall_s": 10810.3,
+  "data_load_s": 3.0,
+  "preloaded": true,
+  "train_time_s": 10803.0,
+  "tokens_this_session": 229998592,
+  "tokens_per_second": 21290.2,
+  "last_eval": {
+    "step": 46000,
+    "train_loss": 2.8795816898345947,
+    "val_loss": 2.9215199947357178
+  },
+  "loss_scale_last": 262144.0,
+  "all_logged_losses_finite": true
+}

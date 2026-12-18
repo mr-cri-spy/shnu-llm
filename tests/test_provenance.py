@@ -92,5 +92,25 @@ def test_save_checkpoint_without_provenance_is_unchanged(tmp_path):
     assert "provenance" not in torch.load(path, map_location="cpu", weights_only=False)
 
 
+def test_time_budget_stop_and_resume_keep_fingerprint(tmp_path):
+    """A wall-clock stop (Kaggle session limit) must keep the fingerprint, including after resume."""
+    cfg = _tiny_cfg(tmp_path, max_steps=6)
+    model = _model(cfg)
+    expected = state_dict_sha256(model.state_dict())
+    ds = {"train": _DS(), "val": _DS()}
+    out = train(model, ds, cfg, "cpu", verbose=False, max_wall_seconds=0.0)
+    assert out["stopped"] == "time_budget"
+    latest = os.path.join(cfg.out_dir, "checkpoints", "checkpoint_latest.pt")
+    stopped = torch.load(latest, map_location="cpu", weights_only=False)
+    assert stopped["provenance"]["start_state_sha256"] == expected
+
+    resumed = _model(cfg)
+    train(resumed, ds, cfg, "cpu", verbose=False, resume_from=latest)
+    final = torch.load(latest, map_location="cpu", weights_only=False)
+    assert final["step"] == cfg.max_steps
+    assert final["provenance"]["start_state_sha256"] == expected
+    assert verify_random_init(cfg, expected)["match"]
+
+
 def test_scalar_tensors_hash():
     assert len(state_dict_sha256({"counter": torch.tensor(1), "w": torch.ones(2)})) == 64

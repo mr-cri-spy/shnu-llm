@@ -1,0 +1,54 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-011",
+    "title": "LLM-JEPA auxiliary loss in chat SFT of the 125M base (A/B, 3 seeds)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-011.md",
+    "registered_on": "2026-12-16",
+    "follows": "EXP-010 (base checkpoint); docs/SFT_PLAN.md (oasst1 data)",
+    "kind": "ablation",
+    "changed_variables": [
+      "SFT loss: cross-entropy -> cross-entropy + jepa_lambda * (1 - cos(Pred(Enc(Text)), Enc(Code))), jepa_lambda 0 -> 1.0, k = 1 (src/shnu_llm/jepa.py)"
+    ],
+    "reference": "arXiv 2509.14252 (LLM-JEPA, ICLR 2026), Eq. 2; lambda = 1, k = 1 is the setting of its Table 3 ablation"
+  },
+  "base_recipe": "configs/exp010.json",
+  "base_checkpoint": "EXP-010 final checkpoint (step 76900); sha256 recorded in the run log before training",
+  "data": {
+    "builder": "scripts/prepare_sft_oasst1.py",
+    "dataset": "OpenAssistant/oasst1",
+    "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+    "license": "apache-2.0",
+    "block_size": 512,
+    "stats": "evaluation/results/sft_oasst1/stats.json",
+    "views": "Text = <bos> + sft.render_prompt(all turns before the final assistant turn) + k x <unk>; Code = <bos> + final assistant reply + <eos>",
+    "exclusion": "a conversation whose Text or Code view exceeds block_size is excluded from BOTH arms; the count is logged"
+  },
+  "arms": {
+    "A_control": {"loss": "sft_cross_entropy", "jepa_lambda": 0, "jepa_k": 0},
+    "B_jepa": {"loss": "sft_cross_entropy", "jepa_lambda": 1.0, "jepa_k": 1}
+  },
+  "train": {
+    "epochs": 3, "batch_conversations": 16, "steps": "3 * ceil(N_train / 16)",
+    "lr": 5e-5, "warmup_steps": 20, "min_lr_ratio": 0.1, "lr_schedule": "linear warmup, cosine to lr*min_lr_ratio",
+    "weight_decay": 0.1, "beta1": 0.9, "beta2": 0.95, "grad_clip": 1.0, "dtype": "float16",
+    "seeds": [1337, 1338, 1339],
+    "data_order": "same seed -> same conversation order in both arms (shuffle generator seeded only by seed)"
+  },
+  "eval": {
+    "val_loss": "mean cross-entropy over assistant-target tokens of the oasst1 val split (same exclusion rule)",
+    "repetition": "mean repeated_ngram_frac (shnu_llm.evaluation) of greedy 80-token replies to every val prompt (sft.render_prompt of all turns before the final assistant turn)",
+    "jepa_distance": "mean 1 - cos(Pred(Enc(Text)), Enc(Code)) on val with k = 1, both arms"
+  },
+  "gates": {
+    "G0_integrity": "all 6 runs finish their steps with finite losses; both arms use the same excluded-conversation set and step count",
+    "G1_min_mean_improvement": 0.02,
+    "G1_min_seed_wins": 3,
+    "G1": "mean_seeds val_loss(B) <= mean_seeds val_loss(A) - 0.02 AND val_loss(B) < val_loss(A) on all 3 paired seeds",
+    "G2_max_repetition_increase": 0.02,
+    "G2": "mean_seeds repetition(B) <= mean_seeds repetition(A) + 0.02",
+    "PASS": "G0 and G1 and G2",
+    "reported_not_gated": ["jepa_distance per arm", "training wall time per arm (JEPA overhead)", "excluded conversation count", "6 sample replies per arm, seed 1337"]
+  }
+}

@@ -167,3 +167,13 @@ def test_make_kernel_dir_refuses_nonempty_dir_and_missing_placeholder(tmp_path):
     bad.write_text("print('no placeholder')\n")
     with pytest.raises(ValueError, match="placeholder"):
         K.build(str(bad), "c" * 40, "someone", "shnu-pilot32", str(tmp_path / "k2"))
+
+
+def test_make_kernel_dir_cpu_only(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mkd", os.path.join(ROOT, "scripts", "kaggle", "make_kernel_dir.py"))
+    mkd = importlib.util.module_from_spec(spec); spec.loader.exec_module(mkd)
+    meta = mkd.build(os.path.join(ROOT, "scripts", "kaggle", "fineweb_prep_kernel.py"), "a" * 40, "someone",
+                     "shnu-fineweb-prep", str(tmp_path / "k"), datasets=["someone/shnu-llm-v02"], cpu_only=True)
+    assert meta["enable_gpu"] == "false" and "machine_shape" not in meta and meta["is_private"] == "true"
+    assert '"' + "a" * 40 + '"' in open(tmp_path / "k" / "kernel.py").read()
