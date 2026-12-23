@@ -151,7 +151,7 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 else:
                     msgs = [{"role": "system", "content": head}] + msgs
             try:
-                new = int(req.get("max_new_tokens", 128))
+                new = int(req.get("max_new_tokens", min(128, lim.max_new_tokens_cap)))
                 rep = float(req.get("repetition_penalty", DEFAULT_REPETITION_PENALTY))
             except (TypeError, ValueError):
                 return self._send(422, {"error": "invalid numeric parameter"})
