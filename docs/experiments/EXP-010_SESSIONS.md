@@ -48,3 +48,51 @@ EXP-010:** dropout is 0 and training batches come from a generator seeded from `
 (+ rank), not from the global RNG. Fixed in `training._restore_rng` (states copied to CPU; the log
 now says "RNG NOT restored" when it fails); `tests/test_rng_restore.py` fails without the fix.
 r3 runs pinned `051e54e` and is unaffected; later sessions may use the fixed commit.
+
+## Launch commands for r5, r6 and the gate eval (prepared 2026-12-23; nothing launched)
+**State.** r4 ended at step 47,371 on 2026-12-16. No session has run since: r5 was planned for after
+the 2026-12-19 quota refresh, but the launcher session (`session_01VU6n8x…`, see above) has been idle
+since 2026-12-17 01:34 UTC. Whoever launches r5 records it here first, per the rule above.
+
+**Code pin.** Training code: r4's commit `19d2948d1bfacce34d2ab0304293a1364dc2e1ce`. No file on the
+training path changed after it (`src/shnu_llm/{training,model,shards,utils}.py`,
+`scripts/run_exp010.py`, `configs/exp010.json`, `configs/scale_125m.json`; checked with
+`git log 19d2948..HEAD -- <files>`). `make_kernel_dir.py` reads the kernel wrapper from the local
+checkout, so build from a checkout at or after `c409f9a`, which has the input guard: the kernel now stops if two different
+EXP-010 checkpoints are mounted (for example r3 still attached next to r4), and logs the previous
+session's `end_step` before training.
+
+**r5** (10.75 h cap; at r4's 0.65 steps/s about 25,000 steps, to roughly 72,500; estimate):
+```
+kaggle kernels status kirancrispy/shnu-exp010-r5    # must be "not found": never two launchers
+python scripts/kaggle/make_kernel_dir.py --kernel scripts/kaggle/exp010_kernel.py \
+    --commit 19d2948d1bfacce34d2ab0304293a1364dc2e1ce --owner kirancrispy --slug shnu-exp010-r5 \
+    --out /tmp/r5 --kernel-source kirancrispy/shnu-fineweb-prep \
+    --kernel-source kirancrispy/shnu-exp010-r4 --set WALL_HOURS=10.75
+kaggle kernels push -p /tmp/r5
+```
+In its first minutes the log must show `resuming after session_040352-047371.json: end_step 47371`
+and `GPUs: 2`. If it shows anything else, stop it.
+
+**r6** (after r5 finishes): the same commands with `--slug shnu-exp010-r6`,
+`--kernel-source kirancrispy/shnu-exp010-r5` in place of r4, and `--set WALL_HOURS=3.0`. The runner
+stops by itself at step 76,900 (`finished: true` in the session JSON), so a cap longer than needed
+costs nothing. r5 and r6 together are about 12.6 T4-hours, from r4's rate. That fits in one week of
+free quota (about 30 h, an approximate figure).
+
+**Gate eval** (CPU kernel, no GPU quota). `scripts/kaggle/eval_exp010_kernel.py` runs
+`scripts/eval_exp010.py` on the final checkpoint. It finds the v0.2.1 baseline and the tokenizer by
+the sha256 values in `configs/exp010.json`. It refuses any checkpoint whose step is not 76,900,
+because G0 would otherwise record a FAIL for an unfinished run.
+```
+python scripts/kaggle/make_kernel_dir.py --kernel scripts/kaggle/eval_exp010_kernel.py --cpu-only \
+    --commit c409f9ab490a8e88363d6b3df13cad2b8b5d53b5 --owner kirancrispy \
+    --slug shnu-exp010-eval --out /tmp/eval --kernel-source kirancrispy/shnu-exp010-r6 \
+    --kernel-source kirancrispy/shnu-fineweb-prep --kernel-source kirancrispy/shnu-exp006-ul-finetune \
+    --dataset kirancrispy/shnu-llm-v02
+kaggle kernels push -p /tmp/eval
+kaggle kernels output kirancrispy/shnu-exp010-eval -p evaluation/results/exp010/
+```
+Measured cost on CPU: one 125M forward pass over a 512-token window took 0.498 s on 4 threads in a
+cloud container, so the 400 G1 windows take about 3.3 min. v0.2.1 and the 8-prompt generation
+checks add a few minutes more.
