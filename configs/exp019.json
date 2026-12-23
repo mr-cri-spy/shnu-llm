@@ -1,0 +1,64 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-019",
+    "title": "DPO preference tuning of a copy of SHNU GPT (EXP-016 SFT)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-019.md",
+    "registered_on": "2026-12-23",
+    "kind": "fine_tune_release_candidate",
+    "changed_variables": ["training objective: DPO (+ NLL on chosen) on UltraFeedback and on-policy pairs, starting from SHNU GPT"]
+  },
+  "base_recipe": "configs/exp016.json",
+  "subject": {
+    "name": "SHNU GPT",
+    "experiment": "EXP-016",
+    "file": "exp016_sft.pt from the output of Kaggle notebook kirancrispy/shnu-gpt version 2; read only",
+    "required_version_tag": "exp016-sft",
+    "output": "exp019_dpo.pt, version tag exp019-dpo, a separate file"
+  },
+  "data": {
+    "ultrafeedback": "HuggingFaceH4/ultrafeedback_binarized (MIT), train_prefs/test_prefs, score_chosen > score_rejected, both sides fit 512 tokens; 6000 train pairs and 300 held-out pairs in hash order (scripts/prepare_dpo_exp019.py)",
+    "onpolicy": "chosen = gold reply from the EXP-016 SFT train split; rejected = SHNU GPT's own greedy reply when it repeats itself (repeated_ngram_frac >= rep_min) or is a wrong tool call"
+  },
+  "onpolicy": {"chat_prompts": 1000, "tool_prompts": 300, "max_new_tokens": 96, "rep_min": 0.2},
+  "train": {
+    "beta": 0.1,
+    "nll_alpha": 0.2,
+    "epochs": 1,
+    "batch_pairs": 8,
+    "lr": 2e-06,
+    "warmup_steps": 50,
+    "min_lr_ratio": 0.1,
+    "weight_decay": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "dtype": "float16",
+    "seed": 2026
+  },
+  "eval": {
+    "fineweb_val_windows": 400,
+    "max_new_tokens": 80,
+    "chat_cases": 200,
+    "tool_call_cases": 200,
+    "no_call_cases": 100,
+    "tool_max_new_tokens": 96
+  },
+  "gates": {
+    "G0_min_pairs": 2000,
+    "G0": "all losses finite, SFT checkpoint sha256 unchanged, val set reproduces EXP-016, >= 2000 training pairs",
+    "G1_pref_accuracy_min": 0.6,
+    "G1": "held-out UltraFeedback preference accuracy (implicit reward margin > 0) >= 0.6",
+    "G2_bpb_max_increase": 0.05,
+    "G2": "FineWeb-Edu val BPB(DPO) <= BPB(SFT, measured in the same run) + 0.05",
+    "repetition_max": 0.10593,
+    "G3": "plain greedy: harness rep <= 0.10593 and held-out chat rep <= 0.10593",
+    "content_word_rep_max": 0.5977,
+    "G4": "plain greedy EOS-banned content_word_rep <= 0.5977",
+    "G5_valid_call_min": 0.9,
+    "false_call_max": 0.1,
+    "G5": "plain greedy tool valid-call rate >= 0.9 and false-call rate <= 0.1",
+    "PASS": "G0-G5 all hold; routed decoding (penalty 1.2) numbers are reported, not gated"
+  }
+}
