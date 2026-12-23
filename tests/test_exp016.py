@@ -104,7 +104,7 @@ def test_glaive_and_dolly_rewrite():
 def test_runner_smoke_keeps_base_untouched(tmp_path, tok):
     t, tpath = tok
     R = load("run016", "scripts/run_exp016.py")
-    cfg = ShnuConfig(vocab_size=t.get_vocab_size(), n_layers=1, n_heads=2, d_model=32, block_size=128,
+    cfg = ShnuConfig(vocab_size=t.get_vocab_size(), n_layers=1, n_heads=2, d_model=32, block_size=256,
                      out_dir=str(tmp_path))
     torch.manual_seed(0)
     base = str(tmp_path / "base.pt")
