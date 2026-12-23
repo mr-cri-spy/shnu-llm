@@ -1,16 +1,34 @@
 # GPU queue (owner-facing)
 
-Every remaining roadmap item needs a GPU. This page lists the jobs, what each costs, and what is
-ready to run. All numbers are **estimates** unless marked measured. Updated 2026-12-15 with the
-measured PILOT-3.2 T4 throughput (`docs/experiments/PILOT-3.2_RESULTS.md`).
+Updated 2026-12-23. All numbers are **estimates** unless marked measured. The critical path is
+finishing EXP-010, the 125M base model: every later model job starts from its final checkpoint.
 
-| Order | Job | State | T4-hours (compute only) | Data inputs |
+## 1. Now: finish EXP-010 (125M on 2.52B FineWeb-Edu tokens; roadmap 3.3)
+Done: 47,371 of 76,900 steps (61.6%) in sessions s1 and r1–r4, about 26.5 Kaggle session-hours
+(`docs/experiments/EXP-010_SESSIONS.md`). Val loss 2.9215 at 46k (best 2.8939 at 44k), and every
+logged loss is finite. **No session has run since 2026-12-16.**
+
+| Order | Job | State | T4-hours | Launch |
 |---|---|---|---|---|
-| ✓ | **PILOT-3.2** throughput at 34M / 70M / 125M | **DONE**: PASS, rule R1 → 125M at 20 tok/param (Kaggle T4, `ff9ccf3`). The HF Jobs variant is not needed. | measured | none |
-| 1 | Phase 3.3 scale run, 125M at 20 tok/param (2.51B tokens) | needs a pre-registration **and a ~2.5B-token corpus + tokenization pipeline** (WikiText-103 has ~0.1B) | **56.7** lower bound (measured 12,302.7 tok/s, fp16) | FineWeb-Edu (ODC-By + CommonCrawl ToU), tokenized |
-| 2 | EXP-007 label smoothing 0.1 (from-scratch v0.2 recipe) | registered; runner and kernel **not built**; **precision must be pinned** (see below) | 19.5 in bf16 as v0.2.0, or 4.5 in fp16 | v0.2 streams (private Kaggle dataset) |
-| 3 | EXP-009 90/10 WikiText/FineWeb-Edu mix (from-scratch) | registered; runner, kernel and FineWeb tokenization **not built**; **precision must be pinned** | 19.5 (bf16) or 4.5 (fp16), plus data prep | v0.2 streams + FineWeb-Edu sample |
-| — | EXP-008 paragraph dedup | **VOID**: closed without a run (`EXP-008_RESULTS.md`) | 0 | — |
+| 1 | EXP-010 r5, steps 47,371 → ~72,500 | **ready, not launched** | 10.75 (wall cap) | needs Kaggle credentials: the launcher session or the owner; commands in `EXP-010_SESSIONS.md` |
+| 2 | EXP-010 r6, → 76,900 | after r5 | ~2 (from r4's 0.65 steps/s; cap 3.0, the runner stops at 76,900) | same |
+| 3 | EXP-010 gate eval (G0–G3) | ready; runs after r6 | **0**: CPU kernel `scripts/kaggle/eval_exp010_kernel.py`. Measured: a 125M forward pass took 0.50 s per 512-token window on 4 CPU threads, so ~3 min for the 400 windows | same |
+
+## 2. Next: jobs that start from the final EXP-010 checkpoint
+| Job | State | Compute | Notes |
+|---|---|---|---|
+| EXP-011 chat SFT, CE vs CE + LLM-JEPA, 3 seeds | registered; runner built (`scripts/run_exp011.py`) | "well under 2 T4-hours for all 6 runs" (registration estimate) | roadmap 4.2 |
+| EXP-012 predict-then-retrieve | registered; scorer built | minutes on CPU or one T4 (registration estimate) | needs EXP-011 checkpoints |
+| EXP-015 125M → 34M distillation | draft PR #16 (owner branch), not merged | see PR #16 | needs the EXP-010 teacher |
+| EXP-014 Muon + WSD at 34M | draft PR #12 (owner branch), not merged | ~2.9 T4-hours (PR estimate) | does not need EXP-010 |
+
+## 3. Parked or done
+| Job | State | T4-hours (compute only) |
+|---|---|---|
+| EXP-007 label smoothing 0.1 (34M, from scratch) | registered; runner and kernel **not built**; **precision must be pinned** (below) | 19.5 in bf16 as v0.2.0, or 4.5 in fp16 |
+| EXP-009 90/10 WikiText/FineWeb-Edu mix (34M, from scratch) | registered; runner and kernel **not built**; **precision must be pinned** | 19.5 (bf16) or 4.5 (fp16), plus data prep |
+| EXP-008 paragraph dedup | **VOID**: closed without a run (`EXP-008_RESULTS.md`) | 0 |
+| PILOT-3.2 throughput at 34M / 70M / 125M | **DONE**: PASS, rule R1 → 125M at 20 tok/param (Kaggle T4, `ff9ccf3`) | measured |
 
 ## Precision confound for EXP-007 / EXP-009 (added 2026-12-15, before any run)
 PILOT-3.2 showed T4 "auto" dtype used *emulated* bf16 (9,328 tok/s at 34M vs 40,294 in fp16). So
@@ -42,17 +60,20 @@ supersedes their cost line. The gates are unaffected. At about 30 free GPU-hours
 (approximate), each run is half to two-thirds of a week's quota and needs at least two sessions
 with checkpoint resume.
 
-## Recommendation (CTO), updated 2026-12-15
-1. ~~First GPU window: PILOT-3.2.~~ Done: PASS, R1 (`docs/experiments/PILOT-3.2_RESULTS.md`).
-2. **Next: Phase 3 at 125M, 20 tok/param.** Its blocker is now data, not compute:
-   - a ~2.5B-token permissively licensed corpus and its tokenization pipeline;
-   - a Phase-3 pre-registration (tokenizer choice, recipe, gates) before any run.
-   - Compute is ≈ 56.7 T4-h, a lower bound and about 1.9 weeks of free quota.
-3. EXP-007 and EXP-009 come after that, and only with the precision fixed as above (19.5 h each in bf16,
-   or a new fp16 two-arm registration at ≈ 9 h). Build their runners only if the owner chooses them.
+## Recommendation (CTO), updated 2026-12-23
+1. **Launch EXP-010 r5 now**, then r6, then the CPU gate eval. That is about 12.6 T4-hours in all,
+   inside one week of free quota, and nothing in section 2 can start before it.
+2. After a PASS, EXP-011 (SFT, under 2 T4-hours) is the cheapest step to a small chat model.
+   EXP-015 comes next if a phone-size model matters.
+3. Keep EXP-007 and EXP-009 parked: they tune the 34M WikiText model that EXP-010 replaces.
+
+The 2026-12-15 recommendations are done or superseded: PILOT-3.2 ran, and the 2.5B-token corpus
+(`docs/experiments/FINEWEB_PREP_RESULTS.md`) and the Phase-3 registration (EXP-010) exist.
 
 ## How to run a push-ready job
-Owner path C, or a cycle once `KAGGLE_USERNAME`/`KAGGLE_KEY` exist (`docs/KAGGLE_SETUP.md`):
+Owner path C, or a cycle once `KAGGLE_USERNAME`/`KAGGLE_KEY` exist (`docs/KAGGLE_SETUP.md`). The exact
+commands for the current jobs (EXP-010 r5, r6, gate eval) are in `docs/experiments/EXP-010_SESSIONS.md`.
+The general shape:
 ```
 python scripts/kaggle/make_kernel_dir.py --kernel scripts/kaggle/pilot32_kernel.py \
     --commit <full sha on GitHub> --owner <kaggle user> --slug shnu-pilot32 --out /tmp/pilot32
