@@ -32,6 +32,11 @@ from run_exp016 import _greedy, chat_repetition, first_turn, load_jsonl, sha256,
 EXP = json.load(open(os.path.join(ROOT, "configs", "exp019.json")))
 
 
+def _eid() -> str:
+    """exp019 / exp020 ...: names the output files and the version tag."""
+    return EXP["experiment"]["id"].lower().replace("-", "")
+
+
 def load_sft(path: str, smoke: bool):
     ck = torch.load(path, map_location="cpu", weights_only=False)
     c = dict(ck["config"])
@@ -81,7 +86,7 @@ def onpolicy_pairs(model, tok, convs, n_chat, n_tool, max_new, rep_min, block, d
 
 
 def uf_pairs(path, tok, block, limit=None):
-    rows = load_jsonl(path)[:limit] if limit else load_jsonl(path)
+    rows = load_jsonl(path)[:limit] if limit is not None else load_jsonl(path)
     out = []
     for r in rows:
         try:
@@ -146,7 +151,7 @@ def run(a) -> dict:
     t0 = time.time()
     on, on_st = onpolicy_pairs(model, tok, train_c, pol["chat_prompts"], pol["tool_prompts"], pol["max_new_tokens"],
                                pol["rep_min"], block, a.device)
-    uf_tr = uf_pairs(os.path.join(a.dpo, "uf_train.jsonl"), tok, block)
+    uf_tr = uf_pairs(os.path.join(a.dpo, "uf_train.jsonl"), tok, block, EXP["data"].get("uf_train_limit"))
     uf_te = uf_pairs(os.path.join(a.dpo, "uf_test.jsonl"), tok, block)
     pairs = uf_tr + on
     gen_s = time.time() - t0
@@ -162,10 +167,11 @@ def run(a) -> dict:
                       seed=tr["seed"], pad_id=pad_id, device=a.device, fp16=fp16)
     train_s = time.time() - t1
     os.makedirs(a.out, exist_ok=True)
-    torch.save({"model": model.state_dict(), "config": dict(raw_cfg, version="exp019-dpo"), "step": log["steps"],
-                "exp019": {"sft_sha256": before}}, os.path.join(a.out, "exp019_dpo.pt"))
+    eid = _eid()
+    torch.save({"model": model.state_dict(), "config": dict(raw_cfg, version=f"{eid}-dpo"), "step": log["steps"],
+                eid: {"sft_sha256": before}}, os.path.join(a.out, f"{eid}_dpo.pt"))
     te_m = D.margins(model, uf_te, pad_id, device=a.device) if uf_te else []
-    r = {"experiment": "EXP-019", "subject": {"path": a.sft_ckpt, "sha256": before}, "val_set": vstats,
+    r = {"experiment": EXP["experiment"]["id"], "subject": {"path": a.sft_ckpt, "sha256": before}, "val_set": vstats,
          "val_set_ok": val_ok, "pairs": {"train": len(pairs), "uf_train": len(uf_tr), "uf_test": len(uf_te), **on_st},
          "integrity": {"steps": log["steps"], "all_losses_finite": True, "sft_sha256_ok": sha256(a.sft_ckpt) == before,
                        "gen_wall_s": round(gen_s, 1), "train_wall_s": round(train_s, 1)},
@@ -178,7 +184,7 @@ def run(a) -> dict:
     r["eval"] = {"plain": evaluate(model, cfg, tok, chat_val, tool_val, spec, ev, a.device, None),
                  "routed_1.2": evaluate(model, cfg, tok, chat_val, tool_val, spec, ev, a.device, {"route_penalty": 1.2})}
     r["verdict"] = verdict(r)
-    json.dump(r, open(os.path.join(a.out, "exp019_result.json"), "w"), indent=1)
+    json.dump(r, open(os.path.join(a.out, f"{eid}_result.json"), "w"), indent=1)
     slim = {k: r[k] for k in ("pairs", "integrity", "pref_accuracy", "fineweb_bpb", "verdict")}
     slim["train_log"] = {k: v for k, v in r["train_log"].items() if k != "loss_every_25"}
     for mode, e in r["eval"].items():
@@ -189,6 +195,7 @@ def run(a) -> dict:
 
 
 def main(argv=None):
+    global EXP
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-ckpt", required=True)
     ap.add_argument("--tokenizer", required=True)
@@ -199,7 +206,13 @@ def main(argv=None):
     ap.add_argument("--windows", type=int, default=EXP["eval"]["fineweb_val_windows"])
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--smoke", action="store_true")
-    run(ap.parse_args(argv))
+    ap.add_argument("--config", help="experiment config (default configs/exp019.json)")
+    a = ap.parse_args(argv)
+    if a.config:
+        EXP = json.load(open(a.config if os.path.isabs(a.config) else os.path.join(ROOT, a.config)))
+        if "--windows" not in (argv or sys.argv):
+            a.windows = EXP["eval"]["fineweb_val_windows"]
+    run(a)
     return 0
 
 

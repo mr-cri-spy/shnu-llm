@@ -75,9 +75,9 @@ def test_uf_pair_filter():
     assert P.uf_pair(dict(row, rejected=[{"role": "user", "content": "other"}, {"role": "assistant", "content": "x"}])) is None
 
 
-def test_runner_smoke_keeps_sft(tmp_path, tok):
+def _smoke_inputs(tmp_path, tok, n_uf=4):
+    """Tiny SFT checkpoint, FineWeb shards, SFT and UltraFeedback files; returns (argv, ckpt, sha256)."""
     t, tpath = tok
-    R = load("run019", "scripts/run_exp019.py")
     cfg = ShnuConfig(vocab_size=t.get_vocab_size(), n_layers=1, n_heads=2, d_model=32, block_size=256)
     torch.manual_seed(0)
     ck = str(tmp_path / "exp016_sft.pt")
@@ -98,12 +98,19 @@ def test_runner_smoke_keeps_sft(tmp_path, tok):
     dpo = tmp_path / "dpo"
     dpo.mkdir()
     uf = [{"id": f"u{i}", "prompt": [{"role": "user", "content": "The weather"}],
-           "chosen": "It is sunny and warm today.", "rejected": "Hello there"} for i in range(4)]
+           "chosen": "It is sunny and warm today.", "rejected": "Hello there"} for i in range(n_uf)]
     for sp in ("train", "test"):
         (dpo / f"uf_{sp}.jsonl").write_text("\n".join(json.dumps(r) for r in uf))
+    argv = ["--sft-ckpt", ck, "--tokenizer", tpath, "--sft", str(sft), "--dpo", str(dpo), "--fineweb", str(fw),
+            "--out", str(tmp_path / "out"), "--windows", "3", "--device", "cpu", "--smoke"]
+    return argv, ck, before
+
+
+def test_runner_smoke_keeps_sft(tmp_path, tok):
+    R = load("run019", "scripts/run_exp019.py")
+    argv, ck, before = _smoke_inputs(tmp_path, tok)
+    R.main(argv)
     out = tmp_path / "out"
-    R.main(["--sft-ckpt", ck, "--tokenizer", tpath, "--sft", str(sft), "--dpo", str(dpo), "--fineweb", str(fw),
-            "--out", str(out), "--windows", "3", "--device", "cpu", "--smoke"])
     assert hashlib.sha256(open(ck, "rb").read()).hexdigest() == before
     r = json.load(open(out / "exp019_result.json"))
     assert r["pairs"]["uf_train"] == 4 and r["pairs"]["train"] >= 4
