@@ -65,11 +65,13 @@ def examples(tok, convs, block):
     return out
 
 
-def _greedy(model, tok, messages, max_new, device):
+def _greedy(model, tok, messages, max_new, device, dec=None):
+    """Greedy reply. ``dec`` adds decoding controls (repetition_penalty, no_repeat_ngram_size; EXP-017);
+    None keeps EXP-016's plain greedy exactly."""
     bos, eos = tok.token_to_id("<bos>"), tok.token_to_id("<eos>")
     prompt = [bos] + tok.encode(render_prompt(messages)).ids
     out = model.generate(torch.tensor([prompt], device=device), max_new, temperature=0, eos_id=eos,
-                         use_cache=True)[0, len(prompt):].tolist()
+                         use_cache=True, **(dec or {}))[0, len(prompt):].tolist()
     stopped = eos in out
     if stopped:
         out = out[:out.index(eos)]
@@ -82,11 +84,11 @@ def split_at_last_assistant(msgs):
 
 
 @torch.no_grad()
-def chat_repetition(model, tok, convs, max_new, device, keep=6):
+def chat_repetition(model, tok, convs, max_new, device, keep=6, dec=None):
     fr, stops, samples = [], 0, []
     for c in convs:
         prompt, _ = split_at_last_assistant(c["messages"])
-        out, stopped = _greedy(model, tok, prompt, max_new, device)
+        out, stopped = _greedy(model, tok, prompt, max_new, device, dec)
         fr.append(repetition_metrics(out)["repeated_ngram_frac"])
         stops += stopped
         if len(samples) < keep:
@@ -104,7 +106,7 @@ def first_turn(msgs, want_call: bool):
 
 
 @torch.no_grad()
-def tool_test(model, tok, convs, n_call, n_nocall, max_new, device, keep=4):
+def tool_test(model, tok, convs, n_call, n_nocall, max_new, device, keep=4, dec=None):
     calls, nocalls = [], []
     for c in convs:
         if not c["messages"] or c["messages"][0]["role"] != "system":
@@ -116,7 +118,7 @@ def tool_test(model, tok, convs, n_call, n_nocall, max_new, device, keep=4):
     valid = name_ok = exact = 0
     samples = []
     for c, prompt, ref in calls:
-        out, _ = _greedy(model, tok, prompt, max_new, device)
+        out, _ = _greedy(model, tok, prompt, max_new, device, dec)
         text = tok.decode(out)
         p = TC.parse_call(text)
         names = {t.get("name") for t in (TC.tools_from_system(prompt[0]["content"]) or [])}
@@ -129,7 +131,7 @@ def tool_test(model, tok, convs, n_call, n_nocall, max_new, device, keep=4):
             samples.append({"id": c["id"], "reference": ref, "reply": text})
     false_calls = 0
     for c, prompt, _ in nocalls:
-        out, _ = _greedy(model, tok, prompt, max_new, device)
+        out, _ = _greedy(model, tok, prompt, max_new, device, dec)
         false_calls += TC.is_call(tok.decode(out))
     nc, nn = max(1, len(calls)), max(1, len(nocalls))
     return {"n_call_cases": len(calls), "valid_call_rate": round(valid / nc, 6),
