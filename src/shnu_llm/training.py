@@ -15,6 +15,7 @@ from .config import ShnuConfig
 from .utils import resolve_dtype
 from .generation import sample_text
 from .provenance import start_provenance
+from .distill import distill_loss
 
 
 def get_lr(step: int, cfg: ShnuConfig) -> float:
@@ -142,7 +143,8 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
           resume_from: Optional[str] = None, verbose: bool = True,
           tokenizer=None, eos_id=None, sample_prompt="\n", keep_last_checkpoints: int = 2,
           status_cb=None, label_smoothing: float = 0.0,
-          max_wall_seconds: Optional[float] = None):
+          max_wall_seconds: Optional[float] = None,
+          teacher=None, distill_alpha: float = 0.0, distill_temperature: float = 1.0):
     """Train to ``cfg.max_steps``. With ``max_wall_seconds`` the loop stops cleanly once that much
     time has passed (e.g. before a 12 h Kaggle session ends), writes ``checkpoint_latest.pt`` at
     the next step boundary and returns ``{"stopped": "time_budget", ...}`` for a later resume.
@@ -151,7 +153,12 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     wrapped in DistributedDataParallel and each rank runs ``grad_accum_steps / W`` micro-batches,
     so the global batch (and every registered recipe number) is unchanged. Gradients are averaged
     once per optimizer step; each rank draws its own data stream; only rank 0 evaluates, samples,
-    writes checkpoints/logs and prints. The time-budget stop is decided on rank 0 and broadcast."""
+    writes checkpoints/logs and prints. The time-budget stop is decided on rank 0 and broadcast.
+
+    Distillation (EXP-015): with ``teacher`` (a frozen model with the same vocabulary) the train loss
+    is ``distill.distill_loss(student, teacher, targets, distill_alpha, distill_temperature)``. The
+    teacher runs under no_grad in eval mode on the same micro-batch. Validation stays plain CE.
+    With ``teacher=None`` the loop is unchanged."""
     os.makedirs(os.path.join(cfg.out_dir, "checkpoints"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "samples"), exist_ok=True)
     os.makedirs(os.path.join(cfg.out_dir, "logs"), exist_ok=True)
@@ -166,6 +173,10 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
     local_accum = cfg.grad_accum_steps // world
 
     model.to(device)
+    if teacher is not None:
+        teacher.to(device).eval()
+        for p in teacher.parameters():
+            p.requires_grad_(False)
     optimizer = configure_optimizer(model, cfg)
     ptdtype = resolve_dtype(cfg, device)
     use_amp = device == "cuda" and ptdtype in (torch.float16, torch.bfloat16)
@@ -244,7 +255,13 @@ def train(model, datasets, cfg: ShnuConfig, device: str,
             with sync:
                 with ctx:
                     # label smoothing applies to the TRAIN loss only; val/eval stay unsmoothed
-                    _, loss = model(x, y, label_smoothing=label_smoothing)
+                    if teacher is None:
+                        _, loss = model(x, y, label_smoothing=label_smoothing)
+                    else:
+                        s_logits, _ = model(x)
+                        with torch.no_grad():
+                            t_logits = teacher(x)[0]
+                        loss = distill_loss(s_logits, t_logits, y, distill_alpha, distill_temperature)
                     loss = loss / local_accum      # DDP then averages over ranks -> 1/grad_accum_steps
                 scaler.scale(loss).backward()
             loss_accum += loss.item()

@@ -6,20 +6,24 @@ finishing EXP-010, the 125M base model: every later model job starts from its fi
 ## 1. Now: finish EXP-010 (125M on 2.52B FineWeb-Edu tokens; roadmap 3.3)
 Done: 47,371 of 76,900 steps (61.6%) in sessions s1 and r1–r4, about 26.5 Kaggle session-hours
 (`docs/experiments/EXP-010_SESSIONS.md`). Val loss 2.9215 at 46k (best 2.8939 at 44k), and every
-logged loss is finite. **No session has run since 2026-12-16.**
+logged loss is finite.
+
+**Update 2026-12-23 15:00 UTC.** r5 and r6 ran; EXP-010 finished at 76,900 (final val loss 2.752).
+Its gate eval: **FAIL on G2/G3 (repetition)**, `docs/experiments/EXP-010_RESULTS.md`. EXP-015 ran next
+(1 h 28 min on T4 x2): **FAIL on G3**, `docs/experiments/EXP-015_RESULTS.md`. The table below is history.
 
 | Order | Job | State | T4-hours | Launch |
 |---|---|---|---|---|
-| 1 | EXP-010 r5, steps 47,371 → ~72,500 | **ready, not launched** | 10.75 (wall cap) | needs Kaggle credentials: the launcher session or the owner; commands in `EXP-010_SESSIONS.md` |
-| 2 | EXP-010 r6, → 76,900 | after r5 | ~2 (from r4's 0.65 steps/s; cap 3.0, the runner stops at 76,900) | same |
-| 3 | EXP-010 gate eval (G0–G3) | ready; runs after r6 | **0**: CPU kernel `scripts/kaggle/eval_exp010_kernel.py`. Measured: a 125M forward pass took 0.50 s per 512-token window on 4 CPU threads, so ~3 min for the 400 windows | same |
+| 1 | EXP-010 r5, steps 47,371 → ~72,500 | **done** (47,371 → 73,787) | 10.75 (wall cap) | needs Kaggle credentials: the launcher session or the owner; commands in `EXP-010_SESSIONS.md` |
+| 2 | EXP-010 r6, → 76,900 | **done** (final val 2.752) | ~2 (from r4's 0.65 steps/s; cap 3.0, the runner stops at 76,900) | same |
+| 3 | EXP-010 gate eval (G0–G3) | **done: FAIL (G2, G3)**; ran on T4 x2 in 274 s | **0**: CPU kernel `scripts/kaggle/eval_exp010_kernel.py`. Measured: a 125M forward pass took 0.50 s per 512-token window on 4 CPU threads, so ~3 min for the 400 windows | same |
 
 ## 2. Next: jobs that start from the final EXP-010 checkpoint
 | Job | State | Compute | Notes |
 |---|---|---|---|
 | EXP-011 chat SFT, CE vs CE + LLM-JEPA, 3 seeds | registered; runner built (`scripts/run_exp011.py`) | "well under 2 T4-hours for all 6 runs" (registration estimate) | roadmap 4.2 |
 | EXP-012 predict-then-retrieve | registered; scorer built | minutes on CPU or one T4 (registration estimate) | needs EXP-011 checkpoints |
-| EXP-015 125M → 34M distillation | draft PR #16 (owner branch), not merged | see PR #16 | needs the EXP-010 teacher |
+| EXP-015 125M → 34M distillation | **ran 2026-12-23: FAIL (G3)**; BPB -0.039 vs control, repetition +0.030 | 1 h 28 min on T4 x2 (measured) | PR #16 |
 | EXP-014 Muon + WSD at 34M | draft PR #12 (owner branch), not merged | ~2.9 T4-hours (PR estimate) | does not need EXP-010 |
 
 ## 3. Parked or done
@@ -61,7 +65,7 @@ supersedes their cost line. The gates are unaffected. At about 30 free GPU-hours
 with checkpoint resume.
 
 ## Recommendation (CTO), updated 2026-12-23
-1. **Launch EXP-010 r5 now**, then r6, then the CPU gate eval. That is about 12.6 T4-hours in all,
+1. ~~**Launch EXP-010 r5 now**, then r6, then the CPU gate eval.~~ Done 2026-12-23 (FAIL on repetition; next is an unlikelihood fine-tune of the 125M, not yet registered, owner decision). That is about 12.6 T4-hours in all,
    inside one week of free quota, and nothing in section 2 can start before it.
 2. After a PASS, EXP-011 (SFT, under 2 T4-hours) is the cheapest step to a small chat model.
    EXP-015 comes next if a phone-size model matters.

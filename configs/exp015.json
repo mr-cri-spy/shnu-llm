@@ -1,0 +1,59 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-015",
+    "title": "Distill the 125M EXP-010 model into a 34M v0.2 student",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-015.md",
+    "registered_on": "2026-12-23",
+    "kind": "single_variable_ablation",
+    "changed_variables": ["train loss: CE (arm A) vs 0.5*CE + 0.5*KL(teacher||student), T=1 (arm B)"]
+  },
+  "model": {
+    "arch_config": "configs/v0.2.json",
+    "vocab_size": 16000, "n_layers": 8, "n_heads": 8, "d_model": 512, "block_size": 512,
+    "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017"
+  },
+  "teacher": {
+    "experiment": "EXP-010",
+    "checkpoint": "checkpoint_latest.pt of the last EXP-010 session (step 76,900)",
+    "required_step": 76900,
+    "arch_config": "configs/scale_125m.json",
+    "sha256": "logged at run time in each session report",
+    "precision": "frozen, eval mode, fp16 autocast forward under no_grad"
+  },
+  "data": {
+    "prep_config": "configs/fineweb_prep.json",
+    "source": "same FineWeb-Edu shards as EXP-010 (Kaggle kernel output kirancrispy/shnu-fineweb-prep)",
+    "dataset_revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"
+  },
+  "arms": {
+    "A": {"name": "control", "distill_alpha": 0.0, "distill_temperature": 1.0, "teacher": false},
+    "B": {"name": "distill", "distill_alpha": 0.5, "distill_temperature": 1.0, "teacher": true}
+  },
+  "train": {
+    "batch_size": 16, "grad_accum_steps": 4, "tokens_per_step": 32768,
+    "max_steps": 3000, "tokens_total": 98304000,
+    "lr": 3e-4, "min_lr_ratio": 0.1, "warmup_steps": 200,
+    "weight_decay": 0.1, "beta1": 0.9, "beta2": 0.95, "grad_clip": 1.0,
+    "dtype": "float16", "eval_interval": 500, "eval_iters": 50, "checkpoint_interval": 500,
+    "log_interval": 100, "seed": 1337
+  },
+  "eval": {
+    "fineweb_val_windows": 400,
+    "wikitext_dataset": "Salesforce/wikitext wikitext-103-raw-v1, split validation (text sha256 logged)",
+    "wikitext_windows": 400,
+    "generation": "evaluation/eval_prompts.json, greedy 80 new tokens (same harness as EXP-010)"
+  },
+  "gates": {
+    "G0": "both arms end at step 3000; every logged train/val loss finite; every logged loss scale finite and > 0",
+    "G1_margin": 0.01,
+    "G1": "FineWeb-Edu val BPB(B) <= BPB(A) - 0.01",
+    "G2": "WikiText-103 val BPB(B) <= BPB(A)",
+    "G3_margin": 0.01,
+    "G3": "greedy mean_repeated_ngram_frac(B) <= (A) + 0.01",
+    "PASS": "G0 and G1 and G2 and G3",
+    "reported_not_gated": ["teacher FineWeb-Edu and WikiText BPB", "EOS-banned content_word_rep per arm",
+                           "tokens/s per arm", "greedy samples per arm"]
+  }
+}

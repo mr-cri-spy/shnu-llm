@@ -160,7 +160,9 @@ Compute estimate (**estimate, not measurement**):
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
   limits vs the best small model.
   **In progress (EXP-010, `docs/experiments/EXP-010.md`):** 47,371 of 76,900 steps (61.6%) after r4
-  (2026-12-16); val loss 2.9215 at 46k. r5 (10.75 h) and r6 (~2 h) are push-ready but **not launched**;
+  (2026-12-16); val loss 2.9215 at 46k. **Update 2026-12-23:** r5 and r6 ran; training finished at 76,900
+  (val 2.752); gate eval **FAIL on G2/G3 (repetition)**, `docs/experiments/EXP-010_RESULTS.md`. Earlier text:
+  r5 (10.75 h) and r6 (~2 h) were push-ready;
   the gate eval is a CPU kernel (`scripts/kaggle/eval_exp010_kernel.py`). Commands (2026-12-23):
   `docs/experiments/EXP-010_SESSIONS.md`.
 
@@ -188,6 +190,7 @@ Compute estimate (**estimate, not measurement**):
    - **C.** Owner runs the launchers manually (slowest).
    - **Current state (2026-12-23):** EXP-010 sessions r3–r4 were launched by a Claude cloud session
      that had Kaggle access at the time (`docs/experiments/EXP-010_SESSIONS.md`). That session has been idle
-     since 2026-12-17, so r5 has not started. Scheduled cycles still have no Kaggle credentials.
+     since 2026-12-17. **Update 2026-12-23:** r5, r6, the gate eval and EXP-015 were launched from the owner's
+     own browser (option C with Claude driving it). Scheduled cycles still have no Kaggle credentials.
 2. ~~**Merge PR #4** into `main`~~ Done (PRs #4–#8 merged by 2026-12-12).
 3. **Enable branch protection on `main`** (require PR + passing CI; no force-push).
