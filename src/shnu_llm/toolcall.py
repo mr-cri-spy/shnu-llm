@@ -77,7 +77,7 @@ def probe_len(tok) -> int:
 
 
 def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_penalty: float,
-                    use_cache: bool = True, ban_eos: bool = False):
+                    use_cache: bool = True, ban_eos: bool = False, stop_fn=None):
     """Greedy reply that routes its decoding (EXP-018).
 
     The first ``probe_len(tok)`` tokens are decoded plainly. If they open a tool call, the rest is
@@ -104,7 +104,7 @@ def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_pen
         if ban_eos:
             x = step_loop(idx, k, 1.0)
         else:
-            x = model.generate(idx, k, temperature=0, eos_id=eos_id, use_cache=use_cache)
+            x = model.generate(idx, k, temperature=0, eos_id=eos_id, use_cache=use_cache, stop_fn=stop_fn)
         head = x[0, start:].tolist()
         if (not ban_eos and eos_id in head) or len(head) >= max_new_tokens:
             return head[:head.index(eos_id) + 1] if eos_id in head else head
@@ -113,5 +113,5 @@ def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_pen
             x = step_loop(x, max_new_tokens - k, pen)
         else:
             x = model.generate(x, max_new_tokens - k, temperature=0, eos_id=eos_id, use_cache=use_cache,
-                               repetition_penalty=pen)
+                               repetition_penalty=pen, stop_fn=stop_fn)
     return x[0, start:].tolist()
