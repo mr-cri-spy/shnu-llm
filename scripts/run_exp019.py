@@ -152,7 +152,7 @@ def run(a) -> dict:
     gen_s = time.time() - t0
     print("pairs", json.dumps({"uf_train": len(uf_tr), "uf_test": len(uf_te), **on_st, "gen_s": round(gen_s, 1)}), flush=True)
     D.reference_logps(model, pairs, pad_id, device=a.device, fp16=fp16)
-    D.reference_logps(model, uf_te, pad_id, device=a.device, fp16=fp16)
+    D.reference_logps(model, uf_te, pad_id, device=a.device)   # fp32, same as margins() below
     tb = token_byte_lengths(tok)
     bpb_sft = fineweb_bpb(model, cfg, a.fineweb, tb, a.windows, a.device)["bpb"]
     t1 = time.time()
