@@ -70,8 +70,12 @@ def _greedy(model, tok, messages, max_new, device, dec=None):
     None keeps EXP-016's plain greedy exactly."""
     bos, eos = tok.token_to_id("<bos>"), tok.token_to_id("<eos>")
     prompt = [bos] + tok.encode(render_prompt(messages)).ids
-    out = model.generate(torch.tensor([prompt], device=device), max_new, temperature=0, eos_id=eos,
-                         use_cache=True, **(dec or {}))[0, len(prompt):].tolist()
+    if dec and "route_penalty" in dec:      # EXP-018: plain for tool calls, penalty for other replies
+        out = TC.routed_generate(model, torch.tensor([prompt], device=device), max_new, tok, eos,
+                                 dec["route_penalty"])
+    else:
+        out = model.generate(torch.tensor([prompt], device=device), max_new, temperature=0, eos_id=eos,
+                             use_cache=True, **(dec or {}))[0, len(prompt):].tolist()
     stopped = eos in out
     if stopped:
         out = out[:out.index(eos)]
