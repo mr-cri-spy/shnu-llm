@@ -11,6 +11,12 @@ no weights/datasets/checkpoints are ever committed.
 Legend: **[CPU]** autonomous on CPU · **[GPU]** needs GPU (owner decision, see bottom) ·
 **[OWNER]** only the owner can do it.
 
+**GPU order (CTO, 2026-12-23).** Once GPU access exists (for example Kaggle credentials in the
+environment), GPU items do **not** follow phase order. Run them in the order of `docs/GPU_QUEUE.md`:
+first EXP-010 r5, then r6, then its CPU gate eval (3.3; commands in
+`docs/experiments/EXP-010_SESSIONS.md`), then 4.2 (EXP-011). 2.3 and 2.4 are parked.
+Never launch a session whose Kaggle slug already exists, and never run two EXP-010 sessions at once.
+
 ## Phase 0 — Integrity
 
 - [x] **0a [CPU] generate() fix does not affect frozen v0.2.0 repetition (0.0963).**
@@ -115,9 +121,11 @@ experiment. Thresholds are never edited after results exist.
   **Closed VOID without a GPU run (2026-12-14):** the registration's own section-3 CPU pre-run check removes 0 paragraphs
   (WikiText-103 rows are single paragraphs; v0.2.0's record-level dedup already removed 10,298 exact duplicates).
   `docs/experiments/EXP-008_RESULTS.md`, `evaluation/results/exp008/premeasure.json`, `scripts/exp008_premeasure.py`.
-- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
-- [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
+- [ ] **2.3 [GPU, PARKED] Q-ls: label smoothing** (single variable). **Parked 2026-12-23:** it tunes the 34M WikiText model that EXP-010 replaces; do not build
+  or run it before EXP-010 is finished and evaluated (`docs/GPU_QUEUE.md` §3). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
+- [ ] **2.4 [GPU, PARKED] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
   FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
+  **Parked 2026-12-23:** same reason as 2.3; not before EXP-010 is finished and evaluated.
 
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
