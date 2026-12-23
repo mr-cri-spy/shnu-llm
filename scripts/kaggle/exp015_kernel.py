@@ -36,6 +36,7 @@ else:
     print("pytest not installed; tests skipped", flush=True)
 
 data = teacher = tokenizer = None
+toks = []
 prev = {}
 for d, _, fs in os.walk("/kaggle/input"):
     if "manifest.json" in fs and any(f.startswith("train_") for f in fs):
@@ -43,16 +44,18 @@ for d, _, fs in os.walk("/kaggle/input"):
     if "checkpoint_latest.pt" in fs and "exp010" in d:
         teacher = os.path.join(d, "checkpoint_latest.pt")
     if "shnu_bpe.json" in fs:
-        tokenizer = os.path.join(d, "shnu_bpe.json")
+        toks.append(os.path.join(d, "shnu_bpe.json"))
     for arm in EXP["arms"]:
         if "checkpoint_latest.pt" in fs and f"exp015/{arm}/checkpoints" in d:
             prev[arm] = os.path.join(d, "checkpoint_latest.pt")
-missing = [n for n, v in (("fineweb shards", data), ("EXP-010 teacher", teacher), ("tokenizer", tokenizer)) if v is None]
+for t in sorted(toks):      # several inputs may carry a tokenizer; use one with the registered sha256
+    if hashlib.sha256(open(t, "rb").read()).hexdigest() == EXP["model"]["tokenizer_sha256"]:
+        tokenizer = t
+        break
+missing = [n for n, v in (("fineweb shards", data), ("EXP-010 teacher", teacher),
+                          ("tokenizer with the registered sha256", tokenizer)) if v is None]
 if missing:
-    sys.exit(f"inputs not found under /kaggle/input: {missing}")
-h = hashlib.sha256(open(tokenizer, "rb").read()).hexdigest()
-if h != EXP["model"]["tokenizer_sha256"]:
-    sys.exit(f"tokenizer sha256 {h} does not match the registration")
+    sys.exit(f"inputs not found under /kaggle/input: {missing} (tokenizers seen: {toks})")
 local = "/kaggle/temp/fineweb_shards"
 if not os.path.isdir(local):
     shutil.copytree(data, local)
