@@ -10,6 +10,8 @@ Never resume from a row marked SUPERSEDED.
 | r2 | `kirancrispy/shnu-exp010-r2` v1 | `3c90ee1` | 1,133 → 13,830 | 10,750 | **PASS (wall stop, as planned).** Val loss 3.7167 → 3.4664 → 3.3271 → 3.2553 → 3.2382 → 3.1681 at steps 2k–12k (falling at every eval); all logged losses finite; loss scale 262,144 at the end; 416,055,296 tokens; 38,708.7 s wall. Stop rule not triggered. |
 | r3 | `kirancrispy/shnu-exp010-r3` v1 (2026-12-16 07:38 UTC) | `051e54e` | 13,830 → 40,352 | 22,455 | **PASS (wall stop, as planned).** First DDP session: `world_size` 2, 2.09× r2's tok/s (10,750). Val loss 3.1306 → 3.1322 → 3.0843 → 3.0816 → 3.0568 → 3.0533 → 3.0330 → 3.0305 → 2.9819 → 2.9991 → 2.9673 → 2.9907 → 2.9403 → 2.9538 at steps 14k–40k (small rises at 16k, 32k, 36k and 40k, each < 0.03; stop rule not triggered); last eval train 2.9574 / val 2.9538; all logged losses finite; loss scale 262,144 at the end; 869,072,896 tokens; 38,709.2 s wall. Logged the known RNG-restore warning (no effect, see below). 52.5% of 76,900 steps done. |
 | r4 | `kirancrispy/shnu-exp010-r4` v1 (2026-12-16 18:30 UTC) | `19d2948` | 40,352 → 47,371 | 21,290 | **PASS (3.0 h wall stop, as planned).** `world_size` 2; log says "RNG restored" with no warning, so the RNG-restore fix works on Kaggle. Val loss 2.9328 → 2.8939 → 2.9215 at steps 42k–46k (one rise of 0.028 at 46k; stop rule not triggered); last eval train 2.8796 / val 2.9215; best val so far 2.8939 (44k); all logged losses finite; loss scale 262,144 at the end; 229,998,592 tokens; 10,810.3 s wall. tok/s 5% below r3 (22,455). 61.6% of 76,900 steps done; 29,529 steps left. |
+| r5 | `kirancrispy/shnu-exp010-r5` v1 (2026-12-22 21:38 UTC) | `19d2948` | 47,371 → 73,787 | ~22,400 | **PASS (10.75 h wall stop, as planned).** `world_size` 2, "RNG restored". Val loss 2.8922 → 2.8715 → 2.8535 → 2.8725 → 2.8632 → 2.8313 → 2.8197 → 2.8332 → 2.7787 → 2.8099 → 2.8029 → 2.7923 → 2.7751 at steps 48k–72k (rises under 0.04; stop rule not triggered); session_047371-073787.json, rc 0. |
+| r6 | `kirancrispy/shnu-exp010-r6` v1 (2026-12-23, after r5) | `19d2948` | 73,787 → 76,900 | ~22,400 | **PASS (finished).** Resumed from r5's `checkpoint_latest.pt` ("RNG restored"). Val loss 2.7686 → 2.7783 at 74k–76k; final val loss 2.751988 at 76,900; all logged losses finite. EXP-010 training complete. Checkpoint sha256 `3c90b2f0…93ce24`. |
 
 ## Next sessions (planned 2026-12-16 21:40 UTC)
 At r4's rate (7,019 steps in 10,803 s of training, 0.65 steps/s) the remaining 29,529 steps need about 12.6 h, an estimate from r4's numbers. Plan: r5 after the 2026-12-19 quota refresh with a 10.75 h cap (about 25k steps), then a short r6 to reach 76,900, then `scripts/eval_exp010.py`.
@@ -49,7 +51,12 @@ EXP-010:** dropout is 0 and training batches come from a generator seeded from `
 now says "RNG NOT restored" when it fails); `tests/test_rng_restore.py` fails without the fix.
 r3 runs pinned `051e54e` and is unaffected; later sessions may use the fixed commit.
 
-## Launch commands for r5, r6 and the gate eval (prepared 2026-12-23; nothing launched)
+## Launch commands for r5, r6 and the gate eval (prepared 2026-12-23)
+**Update 2026-12-23 15:00 UTC: superseded.** r5 and r6 ran (rows above), launched from the owner's
+browser by Copy & Edit of the previous session notebook, same commit `19d2948`, `WALL_HOURS` 10.75.
+The gate eval ran on T4 x2 (`kirancrispy/shnu-exp010-eval` v2): **FAIL on G2 and G3**, see
+`EXP-010_RESULTS.md`. The text below is kept as the plan that was written before.
+
 **State.** r4 ended at step 47,371 on 2026-12-16. No session has run since: r5 was planned for after
 the 2026-12-19 quota refresh, but the launcher session (`session_01VU6n8x…`, see above) has been idle
 since 2026-12-17 01:34 UTC. Whoever launches r5 records it here first, per the rule above.
