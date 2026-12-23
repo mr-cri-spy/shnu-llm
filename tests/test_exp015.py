@@ -155,4 +155,6 @@ def test_kernel_build(tmp_path):
               str(tmp_path / "k"), values={"WALL_HOURS": "11.0"})
     src = open(tmp_path / "k" / "kernel.py").read()
     assert 'WALL_HOURS = "11.0"' in src and "@@" not in src
-    assert src.index("pytest") < src.index("run_exp015.py") < src.index("eval_exp015.py")
+    # order of the commands themselves (the module docstring also names the scripts)
+    assert (src.index('"-m", "pytest"') < src.index('{REPO}/scripts/run_exp015.py')
+            < src.index('{REPO}/scripts/eval_exp015.py'))
