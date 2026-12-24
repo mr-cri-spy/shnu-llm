@@ -25,7 +25,9 @@ from shnu_llm import handoff as H  # noqa: E402
 from prepare_sft_exp016 import (DOLLY, GLAIVE, dolly_conversation, fetch_hub, glaive_conversation,  # noqa: E402
                                 hkey, is_val, keep)
 
-EXP = json.load(open(os.path.join(ROOT, "configs", "exp022.json")))
+CONFIG = os.environ.get("SHNU_EXP_CONFIG") or os.path.join(ROOT, "configs", "exp022.json")   # EXP-023 sets it
+EXP = json.load(open(CONFIG if os.path.isabs(CONFIG) else os.path.join(ROOT, CONFIG)))
+DETAIL = "toolace_max_unparsed_first_rate" in EXP["data"]
 TOOLACE = ("Team-ACE/ToolACE", "data.json", "apache-2.0")
 BFCL_FILES = ("BFCL_v4_simple_python.json", "BFCL_v4_multiple.json", "BFCL_v4_irrelevance.json")
 SOURCES = ("oasst1", "dolly", "glaive", "toolace", "glaive_handoff", "toolace_handoff",
@@ -40,20 +42,36 @@ def bfcl_rows(d: str):
     return rows
 
 
+def toolace_ok(st: dict, data: dict):
+    """The registered ToolACE data check -> (ok, message). EXP-022: keep rate >= toolace_min_keep_rate.
+    EXP-023: first answers the rewrite could not read <= toolace_max_unparsed_first_rate of English rows, and
+    converted rows >= toolace_min_converted (parallel-call first answers are dropped by design, not counted)."""
+    if "toolace_max_unparsed_first_rate" in data:
+        rate = st.get("unparsed_first_rate", 1.0)
+        ok = rate <= data["toolace_max_unparsed_first_rate"] and st.get("converted", 0) >= data["toolace_min_converted"]
+        return ok, (f"ToolACE unparsed first answers {rate} (max {data['toolace_max_unparsed_first_rate']}), "
+                    f"converted {st.get('converted', 0)} (min {data['toolace_min_converted']})")
+    ok = st.get("keep_rate", 0) >= data["toolace_min_keep_rate"]
+    return ok, f"ToolACE keep rate {st.get('keep_rate', 0)} {'>=' if ok else '<'} {data['toolace_min_keep_rate']}"
+
+
 def toolace_rows(rows, val_per_mille: int):
     """(id, messages|None, split) and conversion status counts. Non-English rows are counted, not kept."""
     out, status = [], {}
     for i, r in enumerate(rows):
         rid = f"toolace-{i}"
-        msgs, st = H.toolace_conversation(r)
+        msgs, st = H.toolace_conversation(r, detail=DETAIL)
         status[st] = status.get(st, 0) + 1
         if st == "not_english":
             continue
         out.append((rid, msgs, "val" if is_val(rid, val_per_mille) else "train"))
     english = sum(v for k, v in status.items() if k != "not_english")
     kept = status.get("ok", 0) + status.get("cut", 0)
-    return out, {"status": status, "english_rows": english, "converted": kept,
-                 "keep_rate": round(kept / english, 6) if english else 0.0}
+    st = {"status": status, "english_rows": english, "converted": kept,
+          "keep_rate": round(kept / english, 6) if english else 0.0}
+    if DETAIL:
+        st["unparsed_first_rate"] = round(status.get("first_unparsed", 0) / english, 6) if english else 1.0
+    return out, st
 
 
 def augment(tok, convs, pool, n_handoff: int, n_distract: int, block: int):
@@ -135,9 +153,11 @@ def main(argv=None) -> int:
         k, st = keep(tok, [(rid, m) for rid, m, s in ta if s == sp], "toolace", a.block_size)
         split[sp] += k
         stats["sources"][f"toolace_{sp}"] = st
-    if ta_st["keep_rate"] < EXP["data"]["toolace_min_keep_rate"]:
+    ok, msg = toolace_ok(ta_st, EXP["data"])
+    print(msg, flush=True)
+    if not ok:
         json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
-        print(f"ToolACE keep rate {ta_st['keep_rate']} < {EXP['data']['toolace_min_keep_rate']}: stop", flush=True)
+        print(f"{msg}: stop", flush=True)
         return 4
     # BFCL leakage filter (train only; val stays the in-distribution test)
     bf = bfcl_rows(a.bfcl)

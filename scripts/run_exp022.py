@@ -33,7 +33,8 @@ from shnu_llm.tokenizer import load_tokenizer  # noqa: E402
 from run_exp016 import _greedy, chat_repetition, examples, first_turn, load_jsonl, sha256  # noqa: E402
 from run_exp021 import bfcl_cases  # noqa: E402
 
-EXP = json.load(open(os.path.join(ROOT, "configs", "exp022.json")))
+from prepare_sft_exp022 import CONFIG, EXP, toolace_ok  # noqa: E402  (one config for build and run; EXP-023 sets SHNU_EXP_CONFIG)
+EID = EXP["experiment"]["id"].lower().replace("-", "")          # "exp022" or "exp023": output file names
 BFCL_CATS = ("simple_python", "multiple", "irrelevance")
 NOT_A_CALL = ("glaive_no_call", "irrelevance", "handoff")
 
@@ -229,12 +230,12 @@ def run(a) -> dict:
     after = sha256(a.sft_ckpt)
     leak = (dstats.get("leakage") or {}).get("train_leaking_after_filter", 0 if a.smoke else None)
     ta = (dstats.get("sources") or {}).get("toolace") or {}
-    r = {"experiment": "EXP-022",
+    r = {"experiment": EXP["experiment"]["id"], "config": os.path.relpath(CONFIG, ROOT) if os.path.isabs(CONFIG) else CONFIG,
          "subject": {"path": a.sft_ckpt, "sha256_before": before, "sha256_after": after},
          "data": dstats,
          "integrity": {"subject_unchanged": before == after, "bfcl_files_ok": bfcl_ok,
                        "leaking_train_rows": leak,
-                       "toolace_keep_ok": a.smoke or ta.get("keep_rate", 0) >= EXP["data"]["toolace_min_keep_rate"],
+                       "toolace_keep_ok": a.smoke or toolace_ok(ta, EXP["data"])[0],
                        "steps_planned": log["steps"], "steps_done": len(log["ce"]), "all_losses_finite": True,
                        "train_wall_s": round(train_s, 1), "eval_wall_s": round(time.time() - t1, 1)},
          "bfcl": {"by_category": summary(bf_rows, bf_skip), "call_precision": call_precision(bf_rows)},
@@ -245,8 +246,8 @@ def run(a) -> dict:
          "samples": {"chat": chat_samples},
          "loss_log_every_50": log["ce"][::50]}
     r["verdict"] = verdict(r)
-    json.dump(r, open(os.path.join(a.out, "exp022_result.json"), "w"), indent=1)
-    with open(os.path.join(a.out, "exp022_cases.jsonl"), "w") as f:
+    json.dump(r, open(os.path.join(a.out, f"{EID}_result.json"), "w"), indent=1)
+    with open(os.path.join(a.out, f"{EID}_cases.jsonl"), "w") as f:
         for row in bf_rows + ho_rows:
             f.write(json.dumps(row) + "\n")
     print("BFCL", json.dumps(r["bfcl"]), flush=True)

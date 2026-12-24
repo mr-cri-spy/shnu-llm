@@ -165,9 +165,11 @@ def is_english(text: str) -> bool:
     return not _CJK.search(text or "")
 
 
-def toolace_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
+def toolace_conversation(row: Dict, detail: bool = False) -> Tuple[Optional[List[Dict]], str]:
     """(messages, status). status: "ok", "cut" (ended before a multi-call or unparsed turn), or a drop
-    reason ("no_tools", "not_english", "bad_role", "empty", "nothing_kept")."""
+    reason ("no_tools", "not_english", "bad_role", "empty", "nothing_kept"). With ``detail`` (EXP-023),
+    "nothing_kept" after a first answer that was a call is split into "first_multi" (several calls in one
+    turn, dropped by design) and "first_unparsed" (a call the rewrite could not read)."""
     tools = toolace_tools(row.get("system", ""))
     if not tools:
         return None, "no_tools"
@@ -176,7 +178,7 @@ def toolace_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
         return None, "not_english"
     names = [t["name"] for t in tools]
     msgs = [{"role": "system", "content": TC.system_prompt(tools)}]
-    status = "ok"
+    status, why = "ok", None
     for c in conv:
         role, body = c.get("from"), (c.get("value") or "").strip()
         if role not in ("user", "assistant", "tool"):
@@ -186,7 +188,7 @@ def toolace_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
         if role == "assistant" and body.startswith("[") and body.endswith("]"):
             calls = parse_toolace_calls(body, names)
             if calls is None or len(calls) != 1:
-                status = "cut"
+                status, why = "cut", ("first_unparsed" if calls is None else "first_multi")
                 break
             body = TC.format_call(calls[0]["name"], calls[0]["arguments"])
         elif role == "tool":
@@ -198,7 +200,7 @@ def toolace_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
     while len(msgs) > 1 and msgs[-1]["role"] != "assistant":
         msgs.pop()
     if len(msgs) < 3:
-        return None, "nothing_kept"
+        return None, (why if detail and why else "nothing_kept")
     return msgs, status
 
 
