@@ -77,6 +77,54 @@ def held_out_cases(val):
     return out
 
 
+def call_error(case: dict, text: str) -> str:
+    """Why a reply missed (reported, not gated; EXP-024). "ok" when ``judge`` holds. For call categories:
+    "no_call", "handoff", "unclosed" (a call opened but not closed within the token cap), "unparsed",
+    "wrong_name", "missing_args", "extra_args" or "wrong_values". For not-a-call categories: "called"."""
+    if judge(case, text):
+        return "ok"
+    cat = case["category"]
+    if cat in NOT_A_CALL:
+        return "called"
+    if TC.is_handoff(text):
+        return "handoff"
+    if not TC.is_call(text):
+        return "no_call"
+    if TC.CLOSE not in text:
+        return "unclosed"
+    p = TC.parse_call(text)
+    if p is None:
+        return "unparsed"
+    if cat in ("glaive_call", "toolace_call", "distract"):
+        ref = TC.parse_call(case["reference"]) or {}
+        name, want, opt = ref.get("name"), set((ref.get("arguments") or {})), set()
+    else:
+        gt = case.get("answer") or []
+        name, spec = None, {}
+        if len(gt) == 1 and isinstance(gt[0], dict) and len(gt[0]) == 1:
+            (name, spec), = gt[0].items()
+        spec = spec if isinstance(spec, dict) else {}
+        want = set(spec)
+        opt = {k for k, v in spec.items() if isinstance(v, list) and "" in v}
+    if p["name"] != name:
+        return "wrong_name"
+    got = set(p["arguments"])
+    if (want - opt) - got:
+        return "missing_args"
+    if got - want:
+        return "extra_args"
+    return "wrong_values"
+
+
+def error_counts(rows) -> dict:
+    out = {}
+    for r in rows:
+        if "error" in r:
+            d = out.setdefault(r["category"], {})
+            d[r["error"]] = d.get(r["error"], 0) + 1
+    return out
+
+
 def judge(case: dict, text: str) -> bool:
     cat = case["category"]
     if cat in NOT_A_CALL:
@@ -105,7 +153,8 @@ def run_cases(model, tok, cases, device, block):
         probs = GK.score_reply(model, prompt, out, GK.decision_span(out, call, probe), device)
         done.append({"id": c["id"], "category": c["category"], "is_call": call, "handoff": TC.is_handoff(text),
                      "correct": judge(c, text), "prompt_tokens": len(prompt), "n_tools": c.get("n_tools"),
-                     "scores": GK.span_scores(probs), "reply": text[:300]})
+                     "scores": GK.span_scores(probs), "reply": text[:300], "error": call_error(c, text),
+                     "ref_tokens": len(tok.encode(c["reference"]).ids) if c.get("reference") else None})
     return done, skipped
 
 
@@ -240,6 +289,8 @@ def run(a) -> dict:
                        "train_wall_s": round(train_s, 1), "eval_wall_s": round(time.time() - t1, 1)},
          "bfcl": {"by_category": summary(bf_rows, bf_skip), "call_precision": call_precision(bf_rows)},
          "held_out": {"by_category": summary(ho_rows, ho_skip), "distract_by_tools": distract_by_len(ho_rows)},
+         "errors_by_category": {"bfcl": error_counts(bf_rows), "held_out": error_counts(ho_rows),
+                                "baseline_bfcl": error_counts(base_rows or [])},
          "chat": chat, "fineweb_bpb_512": {"exp016": bpb0, "exp022": bpb1},
          "baseline_exp016_512": None if base_rows is None else
          {"by_category": summary(base_rows, base_skip), "call_precision": call_precision(base_rows)},
@@ -254,6 +305,7 @@ def run(a) -> dict:
     print("HELD_OUT", json.dumps(r["held_out"]), flush=True)
     print("BASELINE", json.dumps(r["baseline_exp016_512"]), flush=True)
     print("CHAT", json.dumps(chat), "BPB", json.dumps(r["fineweb_bpb_512"]), flush=True)
+    print("ERRORS", json.dumps(r["errors_by_category"]), flush=True)
     print("VERDICT", json.dumps(r["verdict"]), flush=True)
     return r
 
