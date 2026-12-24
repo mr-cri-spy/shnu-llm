@@ -22,9 +22,13 @@ class RMSNorm(nn.Module):
         return norm * self.weight
 
 
-def build_rope_cache(block_size: int, head_dim: int, theta: float, device, dtype):
+def build_rope_cache(block_size: int, head_dim: int, theta: float, device, dtype, scale: float = 1.0):
+    """cos/sin tables. ``scale`` > 1 is linear position interpolation (Chen et al. 2023, EXP-022):
+    position p is rotated as p / scale, so a model trained at block_size / scale sees no new angles."""
+    if scale <= 0:
+        raise ValueError("rope scale must be positive")
     inv_freq = 1.0 / (theta ** (torch.arange(0, head_dim, 2, device=device).float() / head_dim))
-    t = torch.arange(block_size, device=device).float()
+    t = torch.arange(block_size, device=device).float() / scale
     freqs = torch.outer(t, inv_freq)              # (T, head_dim/2)
     cos = freqs.cos()[None, None, :, :]            # (1,1,T,hd/2)
     sin = freqs.sin()[None, None, :, :]
@@ -148,7 +152,8 @@ class ShnuLM(nn.Module):
     def _rope(self, device, dtype):
         if self._cos is None or self._cos.device != device or self._cos.dtype != dtype:
             self._cos, self._sin = build_rope_cache(
-                self.cfg.block_size, self.cfg.head_dim, self.cfg.rope_theta, device, dtype)
+                self.cfg.block_size, self.cfg.head_dim, self.cfg.rope_theta, device, dtype,
+                getattr(self.cfg, "rope_scale", 1.0))
         return self._cos, self._sin
 
     def hidden_states(self, idx):

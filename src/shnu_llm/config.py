@@ -23,6 +23,7 @@ class ShnuConfig:
     d_ff: Optional[int] = None        # None => derived SwiGLU width
     block_size: int = 256             # context length (max sequence length)
     rope_theta: float = 10000.0
+    rope_scale: float = 1.0           # linear position interpolation (EXP-022): positions are divided by this
     dropout: float = 0.0
     tie_embeddings: bool = True
 
