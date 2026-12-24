@@ -13,6 +13,8 @@ logits on a fixed input match the original checkpoint exactly.
 Usage:
   python scripts/export_hf.py --ckpt exp006_candidate.pt --tokenizer shnu_bpe.json \
       --out hf_export [--expect-ckpt-sha SHA] [--expect-tokenizer-sha SHA]
+  python scripts/export_hf.py --ckpt exp016_sft.pt --tokenizer shnu_bpe.json --out shnu_gpt \
+      --config-from-ckpt --version shnu-gpt-exp016     # architecture from the checkpoint's own config
 """
 from __future__ import annotations
 
@@ -46,6 +48,17 @@ def base_config() -> S.ShnuConfig:
     return cfg
 
 
+def ckpt_config(ck: dict) -> S.ShnuConfig:
+    """ShnuConfig from a checkpoint's own ``config`` dict (unknown keys dropped, dropout 0)."""
+    raw = ck.get("config") if isinstance(ck, dict) else None
+    if not isinstance(raw, dict):
+        raise ValueError("checkpoint has no 'config' dict; drop --config-from-ckpt")
+    fields = S.ShnuConfig.__dataclass_fields__
+    cfg = S.ShnuConfig(**{k: v for k, v in raw.items() if k in fields})
+    cfg.dropout = 0.0
+    return cfg
+
+
 def export_state_dict(sd: dict) -> dict:
     """Drop the tied lm_head after checking it really equals the embedding."""
     if TIED in sd:
@@ -74,6 +87,8 @@ def main(argv=None) -> int:
     p.add_argument("--expect-ckpt-sha")
     p.add_argument("--expect-tokenizer-sha")
     p.add_argument("--version", default="v0.2.1", help="written to config.json 'version'")
+    p.add_argument("--config-from-ckpt", action="store_true",
+                   help="build the architecture from the checkpoint's own 'config' dict instead of configs/v0.2.json")
     a = p.parse_args(argv)
 
     ck_sha, tok_sha = sha256(a.ckpt), sha256(a.tokenizer)
@@ -82,10 +97,10 @@ def main(argv=None) -> int:
             print(f"{name} sha256 mismatch: got {got}, expected {want}", file=sys.stderr)
             return 2
 
-    cfg = base_config()
+    ck = torch.load(a.ckpt, map_location="cpu", weights_only=True)
+    cfg = ckpt_config(ck) if a.config_from_ckpt else base_config()
     cfg.version = a.version
-    sd = torch.load(a.ckpt, map_location="cpu", weights_only=True)
-    sd = sd["model"] if "model" in sd else sd
+    sd = ck["model"] if "model" in ck else ck
     ref = S.ShnuLM(cfg)
     ref.load_state_dict(sd)
     ref.eval()
