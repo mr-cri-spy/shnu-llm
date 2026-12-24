@@ -1,0 +1,144 @@
+{
+ "experiment": "EXP-013",
+ "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017",
+ "tokenizer_sha256_ok": true,
+ "text_sha256": "c3e9c88e988a7a8791ddcf3ac5b90c831fa1c959ffb3ce8a3085df508dec747f",
+ "shnu": {
+  "wikipedia": {
+   "en": {
+    "articles": 300,
+    "tokens": 148587,
+    "words": 92282,
+    "chars": 584680,
+    "fertility": 1.6101,
+    "chars_per_token": 3.9349,
+    "fertility_ratio": 1.0
+   },
+   "hi": {
+    "articles": 300,
+    "tokens": 1153775,
+    "words": 88810,
+    "chars": 489723,
+    "fertility": 12.9915,
+    "chars_per_token": 0.4245,
+    "fertility_ratio": 8.0688
+   },
+   "bn": {
+    "articles": 300,
+    "tokens": 1269027,
+    "words": 73239,
+    "chars": 519266,
+    "fertility": 17.3272,
+    "chars_per_token": 0.4092,
+    "fertility_ratio": 10.7616
+   },
+   "mr": {
+    "articles": 300,
+    "tokens": 1155374,
+    "words": 66923,
+    "chars": 468650,
+    "fertility": 17.2642,
+    "chars_per_token": 0.4056,
+    "fertility_ratio": 10.7224
+   },
+   "ta": {
+    "articles": 300,
+    "tokens": 1225424,
+    "words": 52385,
+    "chars": 487342,
+    "fertility": 23.3927,
+    "chars_per_token": 0.3977,
+    "fertility_ratio": 14.5287
+   },
+   "te": {
+    "articles": 300,
+    "tokens": 1356842,
+    "words": 67460,
+    "chars": 543213,
+    "fertility": 20.1133,
+    "chars_per_token": 0.4004,
+    "fertility_ratio": 12.492
+   }
+  },
+  "hinglish": {
+   "pairs": 2000,
+   "tokens_en": 30247,
+   "tokens_hinglish": 51602,
+   "words_en": 21749,
+   "words_hinglish": 23192,
+   "paired_ratio": 1.706
+  }
+ },
+ "reference_gpt2": {
+  "wikipedia": {
+   "en": {
+    "articles": 300,
+    "tokens": 129781,
+    "words": 92282,
+    "chars": 584680,
+    "fertility": 1.4064,
+    "chars_per_token": 4.5051,
+    "fertility_ratio": 1.0
+   },
+   "hi": {
+    "articles": 300,
+    "tokens": 740440,
+    "words": 88810,
+    "chars": 489723,
+    "fertility": 8.3373,
+    "chars_per_token": 0.6614,
+    "fertility_ratio": 5.9281
+   },
+   "bn": {
+    "articles": 300,
+    "tokens": 1004941,
+    "words": 73239,
+    "chars": 519266,
+    "fertility": 13.7214,
+    "chars_per_token": 0.5167,
+    "fertility_ratio": 9.7564
+   },
+   "mr": {
+    "articles": 300,
+    "tokens": 741539,
+    "words": 66923,
+    "chars": 468650,
+    "fertility": 11.0805,
+    "chars_per_token": 0.632,
+    "fertility_ratio": 7.8786
+   },
+   "ta": {
+    "articles": 300,
+    "tokens": 1268199,
+    "words": 52385,
+    "chars": 487342,
+    "fertility": 24.2092,
+    "chars_per_token": 0.3843,
+    "fertility_ratio": 17.2136
+   },
+   "te": {
+    "articles": 300,
+    "tokens": 1413546,
+    "words": 67460,
+    "chars": 543213,
+    "fertility": 20.9538,
+    "chars_per_token": 0.3843,
+    "fertility_ratio": 14.8989
+   }
+  },
+  "hinglish": {
+   "pairs": 2000,
+   "tokens_en": 26067,
+   "tokens_hinglish": 43125,
+   "words_en": 21749,
+   "words_hinglish": 23192,
+   "paired_ratio": 1.6544
+  }
+ },
+ "gates": {
+  "G0": true,
+  "G1": true,
+  "G2": true,
+  "PASS": true
+ }
+}

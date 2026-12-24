@@ -11,6 +11,12 @@ no weights/datasets/checkpoints are ever committed.
 Legend: **[CPU]** autonomous on CPU · **[GPU]** needs GPU (owner decision, see bottom) ·
 **[OWNER]** only the owner can do it.
 
+**GPU order (CTO, 2026-12-23).** Once GPU access exists (for example Kaggle credentials in the
+environment), GPU items do **not** follow phase order. Run them in the order of `docs/GPU_QUEUE.md`:
+first EXP-010 r5, then r6, then its CPU gate eval (3.3; commands in
+`docs/experiments/EXP-010_SESSIONS.md`), then 4.2 (EXP-011). 2.3 and 2.4 are parked.
+Never launch a session whose Kaggle slug already exists, and never run two EXP-010 sessions at once.
+
 ## Phase 0 — Integrity
 
 - [x] **0a [CPU] generate() fix does not affect frozen v0.2.0 repetition (0.0963).**
@@ -115,9 +121,11 @@ experiment. Thresholds are never edited after results exist.
   **Closed VOID without a GPU run (2026-12-14):** the registration's own section-3 CPU pre-run check removes 0 paragraphs
   (WikiText-103 rows are single paragraphs; v0.2.0's record-level dedup already removed 10,298 exact duplicates).
   `docs/experiments/EXP-008_RESULTS.md`, `evaluation/results/exp008/premeasure.json`, `scripts/exp008_premeasure.py`.
-- [ ] **2.3 [GPU] Q-ls: label smoothing** (single variable). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
-- [ ] **2.4 [GPU] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
+- [ ] **2.3 [GPU, PARKED] Q-ls: label smoothing** (single variable). **Parked 2026-12-23:** it tunes the 34M WikiText model that EXP-010 replaces; do not build
+  or run it before EXP-010 is finished and evaluated (`docs/GPU_QUEUE.md` §3). Registered as EXP-007 (`docs/experiments/EXP-007.md`, `configs/exp007.json`, `train(label_smoothing=)` option + tests) in cycle 2026-12-13T0020Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
+- [ ] **2.4 [GPU, PARKED] Q-mix: data-mix ratio** (WikiText vs FineWeb-Edu; informed by EXP-001
   FAIL, repetition 0.5956 vs limit 0.10593, cause not established). Registered as EXP-009 (`docs/experiments/EXP-009.md`, `configs/exp009.json`, `data.mix_token_streams` + tests) in cycle 2026-12-13T0821Z; run needs GPU, still open. Cost correction: a from-scratch v0.2-recipe run is ≈14.6–20.8 T4-h, not ~2 h (`docs/GPU_QUEUE.md`); runner/kernel not built (owner decision).
+  **Parked 2026-12-23:** same reason as 2.3; not before EXP-010 is finished and evaluated.
 
 ## Phase 3 — Scale (GPU REQUIRED, owner decision)
 
@@ -141,13 +149,20 @@ Compute estimate (**estimate, not measurement**):
 - [x] **3.1 [CPU] Scale plan doc** with config candidates (params, tokens, T4-h) and the
   above estimate re-derived by a script (`scripts/estimate_compute.py`) with unit test.
   Done: `5cf6941` (`docs/SCALE_PLAN.md`).
-- [ ] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
+- [x] **3.2 [GPU] Throughput pilot at 125M** (measured replaces the estimate). Gate: measured
   tokens/s, peak VRAM, no NaN, recorded in `docs/`.
   **Push-ready (2026-12-14):** protocol + pre-fixed decision rule `docs/experiments/PILOT-3.2.md`,
   `configs/scale_70m.json`/`scale_125m.json`, `scripts/pilot_throughput.py`, private T4 kernel
-  `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`. GPU run still open.
+  `scripts/kaggle/pilot32_kernel.py` (no data inputs) built by `scripts/kaggle/make_kernel_dir.py`.
+  **Done 2026-12-15 (PASS):** fp16 tok/s 40,293.8 / 20,450.5 / 12,302.7 for 34M / 70M / 125M on T4; rule R1 → 125M at
+  20 tok/param = 56.7 T4-h lower bound. Found and fixed "auto" picking emulated bf16 on T4 (4.3× slower).
+  `docs/experiments/PILOT-3.2_RESULTS.md`.
 - [ ] **3.3 [GPU] 125M pretraining run**; gate = pre-registered val-loss/BPB and repetition
   limits vs the best small model.
+  **In progress (EXP-010, `docs/experiments/EXP-010.md`):** 47,371 of 76,900 steps (61.6%) after r4
+  (2026-12-16); val loss 2.9215 at 46k. r5 (10.75 h) and r6 (~2 h) are push-ready but **not launched**;
+  the gate eval is a CPU kernel (`scripts/kaggle/eval_exp010_kernel.py`). Commands (2026-12-23):
+  `docs/experiments/EXP-010_SESSIONS.md`.
 
 ## Phase 4 — Instruction tuning (GPU)
 
@@ -170,6 +185,9 @@ Compute estimate (**estimate, not measurement**):
      **private** Kaggle kernels via `kaggle kernels push` (kernels and datasets must be
      private). Cost: free (~30 GPU-h/week, approximate).
    - **B.** A paid GPU budget — owner names the amount (and provider).
-   - **C.** Owner runs the launchers manually (current state; slowest).
-2. **Merge PR #4** into `main` (also unblocks cycles building on a stable base).
+   - **C.** Owner runs the launchers manually (slowest).
+   - **Current state (2026-12-23):** EXP-010 sessions r3–r4 were launched by a Claude cloud session
+     that had Kaggle access at the time (`docs/experiments/EXP-010_SESSIONS.md`). That session has been idle
+     since 2026-12-17, so r5 has not started. Scheduled cycles still have no Kaggle credentials.
+2. ~~**Merge PR #4** into `main`~~ Done (PRs #4–#8 merged by 2026-12-12).
 3. **Enable branch protection on `main`** (require PR + passing CI; no force-push).

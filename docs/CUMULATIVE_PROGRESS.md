@@ -142,3 +142,34 @@ No CPU-achievable roadmap item remained; verified 185 tests pass on a fresh cont
 - **Costed GPU queue** in `docs/GPU_QUEUE.md`. From-scratch reruns (EXP-007/009) cost ≈14.6–20.8 T4-h
   each, not ~2. EXP-005 *was* run (FAIL G1); the recent cycle reports that said otherwise were wrong.
 - 206 tests pass. No model-quality number changed.
+
+## Cycle 2026-12-15T0020Z (see `docs/cycles/2026-12-15T0020Z.md`)
+Idle cycle: all open roadmap items need a GPU or the owner. 206 tests pass. No model change.
+
+## Cycle 2026-12-15T0420Z (see `docs/cycles/2026-12-15T0420Z.md`)
+Idle cycle: all open items need a GPU or the owner. 204 passed, 1 skipped. No model change.
+
+## Cycle 2026-12-15T1620Z (see `docs/cycles/2026-12-15T1620Z.md`)
+Idle cycle: all open items need a GPU or the owner (EXP-010 registered, not run). 233 passed, 1 skipped. No model change.
+
+- 2026-12-15T2020Z: idle cycle (no CPU roadmap item); 248 tests pass, CI green at e846205; EXP-010 owner-side restart logged, no results in repo. See `docs/cycles/2026-12-15T2020Z.md`.
+
+- 2026-12-16T0020Z: idle cycle; merged origin/main (PRs #14, #15; resolved a both-tests conflict in tests/test_provenance.py); 257 tests pass. See `docs/cycles/2026-12-16T0020Z.md`.
+- 2026-12-16T0820Z: idle cycle; tokenizers 1.0 has no BPE trainer (confirmed), so <1.0 cap stays; 263 tests pass. See `docs/cycles/2026-12-16T0820Z.md`.
+- 2026-12-16T1220Z: idle cycle; EXP-011 registered by owner-side commit, not run; 267 passed, 1 skipped. See `docs/cycles/2026-12-16T1220Z.md`.
+- 2026-12-16T1620Z: idle cycle; 279 tests pass, CI green at 744f372. See `docs/cycles/2026-12-16T1620Z.md`.
+- 2026-12-16T2020Z: idle cycle; 279 tests pass, CI green at 0aac65e. See `docs/cycles/2026-12-16T2020Z.md`.
+
+## 2026-12-17T0420Z
+Merged `origin/main` (PR #13 Llama export) into `autonomous/dev`; full suite 292 passed, 1 skipped. No CPU roadmap items open; GPU still the blocker. See `docs/cycles/2026-12-17T0420Z.md`.
+- 2026-12-17T1620Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-17T1620Z.md`.
+- 2026-12-17T2020Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-17T2020Z.md`.
+- 2026-12-18T0020Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-18T0020Z.md`.
+- 2026-12-18T1220Z: idle cycle; 275 passed, 6 skipped (optional deps absent); tokenizers 1.0.0 incompatibility noted, pin `<1.0` holds. See `docs/cycles/2026-12-18T1220Z.md`.
+- 2026-12-22T1620Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-22T1620Z.md`.
+- 2026-12-22T2020Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-22T2020Z.md`.
+- 2026-12-23T0020Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-23T0020Z.md`.
+- 2026-12-23T0820Z: idle cycle; 292 passed, 1 skipped. See `docs/cycles/2026-12-23T0820Z.md`.
+- 2026-12-23T1309Z (owner-requested session): EXP-010 has been stalled at 47,371/76,900 steps since r4 (2026-12-16); r5 never launched. Made r5, r6 and the gate eval push-ready: a two-checkpoint guard in the training kernel and a new CPU-only gate-eval kernel (no GPU quota). Rewrote `docs/GPU_QUEUE.md` to the real queue. Draft PR #16 has one failing test (`configs/exp015.json` lacks `base_recipe`); PR #12 is green. 303 passed, 1 skipped. See `docs/cycles/2026-12-23T1309Z.md`.
+- 2026-12-23T1620Z: idle cycle; no Kaggle credentials; 303 passed, 1 skipped, CI green at 0c2ef24. See `docs/cycles/2026-12-23T1620Z.md`.
+- 2026-12-24T0020Z: idle cycle; no Kaggle credentials; 288 passed, 5 skipped (optional deps absent), CI green at c5fcd0e. See `docs/cycles/2026-12-24T0020Z.md`.

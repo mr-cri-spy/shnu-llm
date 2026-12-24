@@ -1,0 +1,296 @@
+{
+  "protocol": "docs/experiments/PILOT-3.2.md",
+  "smoke": false,
+  "measured_utc": "2026-12-15T14:16:08Z",
+  "env": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda_available": true,
+    "device": "cuda",
+    "gpu_name": "Tesla T4",
+    "gpu_memory_gb": 15.64,
+    "bf16_supported_reported": true
+  },
+  "seqs_per_step": 64,
+  "steps": 15,
+  "warmup": 3,
+  "results": [
+    {
+      "config": "configs/v0.2.json",
+      "params": 33890816,
+      "runs": [
+        {
+          "micro_batch": 16,
+          "dtype": "float16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 9.7587,
+          "tokens_per_second": 40293.8,
+          "seconds_per_step": 0.8132,
+          "peak_vram_gb": 4.135,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.7812,
+          "last_loss": 9.7374,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "bfloat16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 42.1539,
+          "tokens_per_second": 9328.1,
+          "seconds_per_step": 3.5128,
+          "peak_vram_gb": 5.417,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.7812,
+          "last_loss": 9.7369,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "float32",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 31.4975,
+          "tokens_per_second": 12484.0,
+          "seconds_per_step": 2.6248,
+          "peak_vram_gb": 5.533,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.7812,
+          "last_loss": 9.7374,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        }
+      ],
+      "best": {
+        "micro_batch": 16,
+        "dtype": "float16",
+        "tokens_per_second": 40293.8,
+        "peak_vram_gb": 4.135
+      },
+      "projections": [
+        {
+          "tokens_per_param": 5,
+          "tokens": 169454080,
+          "t4_hours_lower_bound": 1.2,
+          "weeks_of_free_quota": 0.04
+        },
+        {
+          "tokens_per_param": 10,
+          "tokens": 338908160,
+          "t4_hours_lower_bound": 2.3,
+          "weeks_of_free_quota": 0.08
+        },
+        {
+          "tokens_per_param": 20,
+          "tokens": 677816320,
+          "t4_hours_lower_bound": 4.7,
+          "weeks_of_free_quota": 0.16
+        }
+      ]
+    },
+    {
+      "config": "configs/scale_70m.json",
+      "params": 69729920,
+      "runs": [
+        {
+          "micro_batch": 16,
+          "dtype": "float16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 19.2277,
+          "tokens_per_second": 20450.5,
+          "seconds_per_step": 1.6023,
+          "peak_vram_gb": 6.454,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.8071,
+          "last_loss": 9.7209,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "bfloat16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 84.5391,
+          "tokens_per_second": 4651.3,
+          "seconds_per_step": 7.0449,
+          "peak_vram_gb": 8.817,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.807,
+          "last_loss": 9.7212,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "float32",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 62.7986,
+          "tokens_per_second": 6261.5,
+          "seconds_per_step": 5.2332,
+          "peak_vram_gb": 8.544,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.8071,
+          "last_loss": 9.721,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        }
+      ],
+      "best": {
+        "micro_batch": 16,
+        "dtype": "float16",
+        "tokens_per_second": 20450.5,
+        "peak_vram_gb": 6.454
+      },
+      "projections": [
+        {
+          "tokens_per_param": 5,
+          "tokens": 348649600,
+          "t4_hours_lower_bound": 4.7,
+          "weeks_of_free_quota": 0.16
+        },
+        {
+          "tokens_per_param": 10,
+          "tokens": 697299200,
+          "t4_hours_lower_bound": 9.5,
+          "weeks_of_free_quota": 0.32
+        },
+        {
+          "tokens_per_param": 20,
+          "tokens": 1394598400,
+          "t4_hours_lower_bound": 18.9,
+          "weeks_of_free_quota": 0.63
+        }
+      ]
+    },
+    {
+      "config": "configs/scale_125m.json",
+      "params": 125559552,
+      "runs": [
+        {
+          "micro_batch": 16,
+          "dtype": "float16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 31.9617,
+          "tokens_per_second": 12302.7,
+          "seconds_per_step": 2.6635,
+          "peak_vram_gb": 9.561,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.8261,
+          "last_loss": 9.7208,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "bfloat16",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 144.2009,
+          "tokens_per_second": 2726.9,
+          "seconds_per_step": 12.0167,
+          "peak_vram_gb": 13.38,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.8262,
+          "last_loss": 9.7205,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        },
+        {
+          "micro_batch": 16,
+          "dtype": "float32",
+          "oom": false,
+          "device": "cuda",
+          "gpu_name": "Tesla T4",
+          "steps_total": 15,
+          "warmup": 3,
+          "steps_measured": 12,
+          "tokens_per_step": 32768,
+          "elapsed_seconds": 104.2943,
+          "tokens_per_second": 3770.3,
+          "seconds_per_step": 8.6912,
+          "peak_vram_gb": 12.547,
+          "nan_or_inf_detected": false,
+          "first_loss": 9.8261,
+          "last_loss": 9.7208,
+          "note": "synthetic random data; loss values are not meaningful \u2014 only throughput / VRAM / NaN-Inf are."
+        }
+      ],
+      "best": {
+        "micro_batch": 16,
+        "dtype": "float16",
+        "tokens_per_second": 12302.7,
+        "peak_vram_gb": 9.561
+      },
+      "projections": [
+        {
+          "tokens_per_param": 5,
+          "tokens": 627797760,
+          "t4_hours_lower_bound": 14.2,
+          "weeks_of_free_quota": 0.47
+        },
+        {
+          "tokens_per_param": 10,
+          "tokens": 1255595520,
+          "t4_hours_lower_bound": 28.3,
+          "weeks_of_free_quota": 0.94
+        },
+        {
+          "tokens_per_param": 20,
+          "tokens": 2511191040,
+          "t4_hours_lower_bound": 56.7,
+          "weeks_of_free_quota": 1.89
+        }
+      ]
+    }
+  ],
+  "calibration": {
+    "v0.2 pilot, bf16 (docs/TRAINING_PLAN.md)": 4.053,
+    "owner brief": 4.615
+  },
+  "recommendation": {
+    "rule": "R1",
+    "config": "configs/scale_125m.json",
+    "tokens_per_param": 20,
+    "budget_t4_hours": 75.0
+  }
+}

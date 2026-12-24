@@ -26,10 +26,24 @@ def resolve_dtype(cfg: ShnuConfig, device: str) -> torch.dtype:
         return torch.float16
     # auto
     if device == "cuda":
-        if torch.cuda.is_bf16_supported():
+        if native_bf16():
             return torch.bfloat16
         return torch.float16
     return torch.float32
+
+
+def native_bf16() -> bool:
+    """True only when the GPU computes bf16 in hardware (compute capability >= 8.0, Ampere+).
+
+    ``torch.cuda.is_bf16_supported()`` also returns True on pre-Ampere GPUs where bf16 is
+    *emulated*. PILOT-3.2 measured that on a Kaggle T4 (sm_75): bf16 ran 4.3x slower than
+    fp16 at 34M params (9,328 vs 40,294 tok/s; evaluation/results/pilot32/pilot.json), so
+    "auto" must not pick bf16 there. fp16 training uses GradScaler (training.py).
+    """
+    if not torch.cuda.is_available():
+        return False
+    major, _ = torch.cuda.get_device_capability()
+    return major >= 8
 
 
 def env_report(device: str) -> dict:

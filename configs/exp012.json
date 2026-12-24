@@ -1,0 +1,43 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-012",
+    "title": "Predict, then retrieve: does JEPA-trained SFT let the 125M model pick the right reply by embedding? (A/B, 3 seeds, no training)",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-012.md",
+    "registered_on": "2026-12-16",
+    "follows": "EXP-011 (its 6 SFT checkpoints; runs only after EXP-011 has run)",
+    "kind": "ablation",
+    "changed_variables": [
+      "SFT checkpoint scored by the fixed retrieval procedure: EXP-011 arm A_control (jepa_lambda 0) -> arm B_jepa (jepa_lambda 1.0, k 1), paired by seed"
+    ],
+    "reference": "arXiv 2509.14252 (LLM-JEPA) defines Pred/Enc; the retrieval use is ours and untested"
+  },
+  "base_recipe": "configs/exp011.json",
+  "checkpoints": "the final checkpoint of each EXP-011 run (2 arms x 3 seeds); sha256 of each logged before scoring",
+  "seeds": [1337, 1338, 1339],
+  "arms": {"A_control": "EXP-011 A_control", "B_jepa": "EXP-011 B_jepa"},
+  "data": {
+    "split": "oasst1 val as built by scripts/prepare_sft_oasst1.py (revision fdf72ae0827c1cda404aff25b6603abec9e3399b), with EXP-011's exclusion rule; same conversation set for every checkpoint",
+    "views": "jepa.view_ids with k = 1 for BOTH arms (Text + 1 x <unk>; Code = <bos> + reply + <eos>)"
+  },
+  "procedure": {
+    "query": "jepa.last_token_embedding of the Text view (= Pred(Enc(Text)))",
+    "key": "jepa.last_token_embedding of the Code view (= Enc(Code))",
+    "pool_gated": "the val replies only (key i answers query i)",
+    "pool_reported": "val replies + all train replies as distractors (harder, closer to a large library)",
+    "scoring": "shnu_llm.retrieval.similarity + retrieval_metrics (cosine; ties count against the query)",
+    "lexical_baseline": "shnu_llm.retrieval.tfidf_similarity(rendered prompt, reply), same pools; no model",
+    "precision": "float32 forward, eval mode, no dropout"
+  },
+  "gates": {
+    "G0_integrity": "all 6 checkpoints load with recorded sha256; every checkpoint scores the identical query/key set; all embeddings finite",
+    "G1_min_mean_improvement": 0.1,
+    "G1_min_seed_wins": 3,
+    "G1": "mean_seeds top1(B) >= mean_seeds top1(A) + 0.1 AND top1(B) > top1(A) on all 3 paired seeds (val-only pool)",
+    "G2_min_margin_over_lexical": 0.05,
+    "G2": "mean_seeds top1(B) >= top1(TF-IDF) + 0.05 (val-only pool)",
+    "PASS": "G0 and G1 and G2",
+    "reported_not_gated": ["top5 and MRR per arm", "chance top1 (1/N)", "large-pool top1/top5 per arm and TF-IDF", "escalation AUROC per arm (best similarity predicting a correct top-1)", "scoring wall time", "3 example retrievals per arm (seed 1337): right and wrong"]
+  }
+}

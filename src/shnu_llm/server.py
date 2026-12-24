@@ -4,6 +4,13 @@
   POST /generate  -> {"prompt": str, "max_new_tokens": int, "temperature": float,
                       "top_k": int|null, "top_p": float|null,
                       "repetition_penalty": float (default 1.2, range [1, 2])}
+  POST /chat      -> {"messages": [{"role": "system"|"user"|"assistant"|"tool", "content": str}],
+                      "tools": [{"name": str, ...}] (optional), "max_new_tokens": int,
+                      "repetition_penalty": float (default 1.2, range [1, 2])}
+                     returns {"message": {"role": "assistant", "content": str},
+                              "tool_call": {"name", "arguments"} | null, "new_tokens": int}
+                     Greedy, routed decoding (toolcall.routed_generate, EXP-018): a reply that opens
+                     <tool_call> is decoded plainly; any other reply gets the repetition penalty.
 
 Safety limits (all configurable, all enforced before generation starts):
   * request body <= max_body_bytes (413), prompt <= max_input_chars (413) and
@@ -68,7 +75,7 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
-            if self.path != "/generate":
+            if self.path not in ("/generate", "/chat"):
                 return self._send(404, {"error": "not found"})
             try:
                 n = int(self.headers.get("Content-Length", ""))
@@ -81,6 +88,8 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 assert isinstance(req, dict)
             except Exception:
                 return self._send(400, {"error": "body must be a JSON object"})
+            if self.path == "/chat":
+                return self._chat(req)
             prompt = req.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
                 return self._send(422, {"error": "'prompt' must be a non-empty string"})
@@ -119,6 +128,57 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 gen_ids = out[0].tolist()[len(ids):]
                 self._send(200, {"text": tokenizer.decode(out[0].tolist()),
                                  "new_tokens": len(gen_ids), "model": model_label})
+            finally:
+                busy.release()
+
+        def _chat(self, req: dict):
+            from . import toolcall as TC
+            from .sft import render_prompt
+            msgs, tools = req.get("messages"), req.get("tools")
+            if not isinstance(msgs, list) or not msgs or not all(
+                    isinstance(m, dict) and isinstance(m.get("content"), str) and m["content"].strip()
+                    and m.get("role") in ("system", "user", "assistant", "tool") for m in msgs):
+                return self._send(422, {"error": "'messages' must be a non-empty list of {role, content}"})
+            if msgs[-1]["role"] not in ("user", "tool"):
+                return self._send(422, {"error": "last message must be from the user or a tool"})
+            if tools is not None:
+                if not isinstance(tools, list) or not all(isinstance(t, dict) and isinstance(t.get("name"), str)
+                                                          for t in tools):
+                    return self._send(422, {"error": "'tools' must be a list of objects with a 'name'"})
+                head = TC.system_prompt(tools)
+                if msgs[0]["role"] == "system":
+                    msgs = [{"role": "system", "content": head + "\n\n" + msgs[0]["content"]}] + msgs[1:]
+                else:
+                    msgs = [{"role": "system", "content": head}] + msgs
+            try:
+                new = int(req.get("max_new_tokens", min(128, lim.max_new_tokens_cap)))
+                rep = float(req.get("repetition_penalty", DEFAULT_REPETITION_PENALTY))
+            except (TypeError, ValueError):
+                return self._send(422, {"error": "invalid numeric parameter"})
+            if not 1 <= new <= lim.max_new_tokens_cap:
+                return self._send(400, {"error": f"max_new_tokens must be in [1, {lim.max_new_tokens_cap}]"})
+            if not 1.0 <= rep <= 2.0:
+                return self._send(422, {"error": "repetition_penalty must be in [1.0, 2.0]"})
+            text_in = render_prompt(msgs)
+            if len(text_in) > lim.max_input_chars:
+                return self._send(413, {"error": f"conversation exceeds {lim.max_input_chars} characters"})
+            ids = [tokenizer.token_to_id("<bos>")] + tokenizer.encode(text_in).ids
+            if len(ids) > lim.max_input_tokens:
+                return self._send(413, {"error": f"conversation exceeds {lim.max_input_tokens} tokens"})
+            if not busy.acquire(blocking=False):
+                return self._send(503, {"error": "busy: one generation at a time"})
+            try:
+                deadline = time.monotonic() + lim.timeout_s
+                out = TC.routed_generate(model, torch.tensor([ids]), new, tokenizer, eos_id, rep,
+                                         use_cache=use_cache, stop_fn=lambda: time.monotonic() > deadline)
+                if time.monotonic() > deadline:
+                    return self._send(504, {"error": f"generation exceeded {lim.timeout_s}s"})
+                if eos_id in out:
+                    out = out[:out.index(eos_id)]
+                reply = tokenizer.decode(out).strip()
+                self._send(200, {"message": {"role": "assistant", "content": reply},
+                                 "tool_call": TC.parse_call(reply), "new_tokens": len(out),
+                                 "model": model_label})
             finally:
                 busy.release()
 

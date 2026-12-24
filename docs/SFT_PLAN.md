@@ -33,3 +33,26 @@ Thresholds are fixed here; they may not change after results exist.
 
 ## Blocked on
 Phase 3.3 base model (GPU). Owner decision: GPU path (ROADMAP bottom).
+
+## Measured: oasst1 at block 512 (2026-12-16, `scripts/prepare_sft_oasst1.py`)
+oasst1 at revision `fdf72ae0` (Apache-2.0, parquet sha256-pinned), English, non-deleted, review-passed
+roots, following the best-ranked reply at every level, cut back only at turn boundaries to fit 512 tokens.
+Raw counts: `evaluation/results/sft_oasst1/stats.json`. The dataset text is not committed.
+
+| Split | Threads | Kept | Dropped (no fitting prefix) | Cut at a turn boundary | Kept tokens | p50 / p90 kept length |
+|---|---|---|---|---|---|---|
+| train | 3,482 | 2,827 | 655 | 1,492 | 824,392 | 297 / 467 |
+| val | 188 | 156 | 32 | 75 | 45,762 | 303 / 475 |
+
+Full threads are p50 417 / p90 937 tokens, so only 2,149 of 3,482 train threads fit uncut.
+
+**What this means for Phase 4.** 824K assistant-and-context tokens is about 25 optimizer steps at
+EXP-010's 32,768 tokens/step, which is small for SFT, and the 512 context is the binding limit.
+Options, cheapest first:
+1. Add the rank-1 reply as a second thread per root. This uses the same licence and roughly doubles
+   the data.
+2. Add Dolly-15k. It is mostly single-turn and short, but CC BY-SA 3.0, so the derived model card
+   would carry share-alike obligations. This is an owner decision.
+3. Extend the context to 1,024 with a short long-context continuation of the base model. This
+   costs extra GPU and would need its own registration.
+No choice is made here; it belongs in the SFT EXP registration once EXP-010's base exists.

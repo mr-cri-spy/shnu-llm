@@ -151,6 +151,17 @@ class ShnuLM(nn.Module):
                 self.cfg.block_size, self.cfg.head_dim, self.cfg.rope_theta, device, dtype)
         return self._cos, self._sin
 
+    def hidden_states(self, idx):
+        """Final-layer hidden states after the final norm, shape (B, T, d_model).
+        Same computation as ``forward`` up to (not including) ``lm_head``."""
+        B, T = idx.shape
+        assert T <= self.cfg.block_size, "sequence longer than block_size"
+        x = self.drop(self.tok_emb(idx))
+        cos, sin = self._rope(x.device, x.dtype)
+        for block in self.blocks:
+            x = block(x, cos, sin)
+        return self.norm_f(x)
+
     def forward(self, idx, targets=None, past_kv=None, use_cache: bool = False,
                 label_smoothing: float = 0.0):
         """Default call returns ``(logits, loss)``. With ``use_cache=True`` returns
