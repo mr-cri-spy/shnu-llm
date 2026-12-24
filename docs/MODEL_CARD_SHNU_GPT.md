@@ -102,8 +102,8 @@ fine-tune is 1.106 (base 1.021). Full records: `docs/experiments/EXP-016_RESULTS
 
 - 125M parameters: facts, arithmetic and reasoning are often wrong. Do not use it for advice.
 - Under plain greedy decoding it repeats itself; always serve with routed decoding.
-- 12.5% of tool calls have a wrong argument, and 5% of replies that should be text are tool calls.
-  Validate every call before running it.
+- 12.5% of tool calls do not match the expected call exactly (3.5% are invalid, the rest have a
+  wrong argument), and 5% of replies that should be text are tool calls. Validate every call before running it.
 - It ends 58% of chat replies on its own; set `max_new_tokens`.
 - English only, 512-token context.
 - Two preference-tuning attempts (EXP-019, EXP-020) did not fix plain-greedy repetition without
@@ -112,10 +112,10 @@ fine-tune is 1.106 (base 1.021). Full records: `docs/experiments/EXP-016_RESULTS
 ## Use
 
 ```bash
-pip install huggingface_hub safetensors tokenizers torch
 git clone https://github.com/mr-cri-spy/shnu-llm && cd shnu-llm
+pip install -e . huggingface_hub safetensors
 export HF_TOKEN=...   # this repo is private: a read token for an account with access
-python -m shnu_llm.cli serve --hf-repo Kirancrispy/shnu-gpt --hf-revision <commit sha> --label shnu-gpt
+shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision <commit sha> --label shnu-gpt
 ```
 
 ```bash
