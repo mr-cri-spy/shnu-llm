@@ -1,0 +1,78 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-016",
+    "title": "General chat + tool-call SFT of the frozen 125M base",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-016.md",
+    "registered_on": "2026-12-23",
+    "kind": "fine_tune_release_candidate",
+    "changed_variables": [
+      "training data and objective: assistant-only CE SFT on an oasst1 + dolly + glaive tool-call mix, starting from the frozen EXP-010 base"
+    ]
+  },
+  "base_recipe": "configs/scale_125m.json",
+  "base": {
+    "experiment": "EXP-010",
+    "frozen_copy": "Kaggle dataset kirancrispy/shnu-125m-base-exp010-frozen (private), file exp010/checkpoints/checkpoint_latest.pt; read only",
+    "required_step": 76900,
+    "sha256": "3c90b2f0dc47df90ccbc5b791b3b667fbcdf0d852983fe7f81132686f293ce24"
+  },
+  "data": {
+    "builder": "scripts/prepare_sft_exp016.py",
+    "sources": {
+      "oasst1": "OpenAssistant/oasst1, Apache-2.0, pinned revision and sha256 (scripts/prepare_sft_oasst1.py)",
+      "dolly": "databricks/databricks-dolly-15k, CC BY-SA 3.0, revision and sha256 recorded at build time",
+      "glaive": "glaiveai/glaive-function-calling-v2, Apache-2.0, revision and sha256 recorded at build time; train sampled to 30000 rows by hash order"
+    },
+    "block_size": 512,
+    "chat_template": "src/shnu_llm/sft.py (### System/User/Assistant/Tool headers, loss on assistant tokens and <eos> only)",
+    "tool_call_format": "src/shnu_llm/toolcall.py: <tool_call>{\"name\": ..., \"arguments\": {...}}</tool_call>; tools listed as compact JSON in the system turn",
+    "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017"
+  },
+  "train": {
+    "epochs": 2,
+    "batch_conversations": 16,
+    "lr": 3e-05,
+    "warmup_steps": 100,
+    "min_lr_ratio": 0.1,
+    "lr_schedule": "linear warmup, cosine to lr*min_lr_ratio (sft_exp.lr_at)",
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "dtype": "float16",
+    "seed": 2026
+  },
+  "eval": {
+    "fineweb_val_windows": 400,
+    "max_new_tokens": 80,
+    "chat_cases": 200,
+    "tool_call_cases": 200,
+    "no_call_cases": 100,
+    "tool_max_new_tokens": 96
+  },
+  "gates": {
+    "G0": "all SFT steps done, every loss finite, base sha256 matches the frozen copy",
+    "G1_bpb_max": 2.183942,
+    "G1_forgetting_max": 0.1,
+    "G1": "FineWeb-Edu val BPB(SFT) <= 2.183942 (EXP-010's G1 bar) and <= BPB(base) + 0.1",
+    "G2_repetition_max": 0.10593,
+    "G2": "EXP-010 harness, raw prompts, greedy mean_repeated_ngram_frac <= 0.10593",
+    "G3_eosbanned_max": 0.5977,
+    "G3": "EXP-010 harness, EOS banned, content_word_rep <= 0.5977",
+    "G4_chat_repetition_max": 0.10593,
+    "G4": "greedy chat replies to 200 held-out oasst1/dolly conversations: mean repeated_ngram_frac <= 0.10593",
+    "G5_min_cases": 200,
+    "G5_valid_call_min": 0.8,
+    "G5": "on 200 held-out turns where a tool call is due, >= 0.8 of greedy replies parse as one call to a listed tool",
+    "PASS": "G0 and G1 and G2 and G3 and G4 and G5",
+    "reported_not_gated": [
+      "right-tool and exact-call rates",
+      "false-call rate on 100 no-call turns",
+      "chat stop rate",
+      "SFT val loss",
+      "samples"
+    ]
+  }
+}

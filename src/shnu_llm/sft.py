@@ -16,8 +16,9 @@ from typing import Dict, List, Sequence
 import torch
 
 IGNORE_INDEX = -100
-ROLES = ("system", "user", "assistant")
-_HEADER = {"system": "### System:\n", "user": "### User:\n", "assistant": "### Assistant:\n"}
+ROLES = ("system", "user", "assistant", "tool")
+_HEADER = {"system": "### System:\n", "user": "### User:\n", "assistant": "### Assistant:\n",
+           "tool": "### Tool:\n"}
 
 
 def validate_messages(messages: Sequence[Dict[str, str]]) -> None:
@@ -33,8 +34,9 @@ def validate_messages(messages: Sequence[Dict[str, str]]) -> None:
     else:
         rest = list(messages)
     for i, m in enumerate(rest):
-        want = "user" if i % 2 == 0 else "assistant"
-        if m["role"] != want:
+        # a tool result (EXP-016) takes a user turn's place, after the assistant turn that called it
+        want = ("user", "tool") if i % 2 == 0 else ("assistant",)
+        if m["role"] not in want or (i == 0 and m["role"] != "user"):
             raise ValueError("roles must alternate user/assistant (optional leading system)")
     if not any(m["role"] == "assistant" for m in messages):
         raise ValueError("conversation has no assistant turn to learn from")
