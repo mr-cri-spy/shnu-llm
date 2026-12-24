@@ -28,13 +28,15 @@ os.makedirs(os.path.dirname(REPO), exist_ok=True)
 subprocess.run(["git", "clone", "-q", "https://github.com/mr-cri-spy/shnu-llm.git", REPO], check=True)
 subprocess.run(["git", "-C", REPO, "checkout", "-q", COMMIT], check=True)
 EXP = json.load(open(f"{REPO}/configs/exp023.json"))
-os.environ["SHNU_EXP_CONFIG"] = "configs/exp023.json"     # read by prepare_sft_exp022.py and run_exp022.py
+# Only the build and the run read configs/exp023.json; the tests must see no override (EXP-022 tests use exp022.json).
+TEST_ENV = {k: v for k, v in os.environ.items() if k != "SHNU_EXP_CONFIG"}
+RUN_ENV = dict(TEST_ENV, SHNU_EXP_CONFIG="configs/exp023.json")
 B = json.load(open(f"{REPO}/configs/exp021.json"))["data"]["bfcl"]
 
 if importlib.util.find_spec("pytest"):
     rc = subprocess.run([sys.executable, "-m", "pytest", "-q", f"{REPO}/tests/test_exp023.py", f"{REPO}/tests/test_exp022.py",
                          f"{REPO}/tests/test_exp021.py", f"{REPO}/tests/test_exp018.py",
-                         f"{REPO}/tests/test_exp016.py"], cwd=REPO).returncode
+                         f"{REPO}/tests/test_exp016.py"], cwd=REPO, env=TEST_ENV).returncode
     if rc:
         print(f"EXP-023 tests failed (rc={rc}); no GPU time spent", flush=True)
         sys.exit(rc)
@@ -68,13 +70,13 @@ if missing:
 print("sft:", ckpt, "| tokenizer:", tokenizer, "| fineweb:", fineweb, flush=True)
 
 rc = subprocess.run([sys.executable, f"{REPO}/scripts/prepare_sft_exp022.py", "--tokenizer", tokenizer,
-                     "--bfcl", BFCL, "--out", DATA], cwd=REPO).returncode
+                     "--bfcl", BFCL, "--out", DATA], cwd=REPO, env=RUN_ENV).returncode
 if rc:
     print(f"EXP-023 data build stopped (rc={rc}); no GPU time spent on training", flush=True)
     sys.exit(rc)
 rc = subprocess.run([sys.executable, f"{REPO}/scripts/run_exp022.py", "--sft-ckpt", ckpt, "--tokenizer", tokenizer,
                      "--sft", DATA, "--bfcl", BFCL, "--fineweb", fineweb, "--out", OUT, "--baseline"],
-                    cwd=REPO).returncode
+                    cwd=REPO, env=RUN_ENV).returncode
 for f in os.listdir(DATA):          # keep dataset text and downloads out of the saved output; stats.json stays
     if f != "stats.json":
         p = os.path.join(DATA, f)

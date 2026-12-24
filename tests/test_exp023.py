@@ -98,7 +98,9 @@ def test_runner_reads_exp023_config():
 
 def test_kernel_points_at_exp023():
     src = open(os.path.join(ROOT, "scripts/kaggle/exp023_kernel.py")).read()
-    assert 'os.environ["SHNU_EXP_CONFIG"] = "configs/exp023.json"' in src
-    assert src.index('os.environ["SHNU_EXP_CONFIG"]') < src.index("prepare_sft_exp022.py")
+    assert "os.environ[\"SHNU_EXP_CONFIG\"] =" not in src                       # never set for the whole process
+    assert 'RUN_ENV = dict(TEST_ENV, SHNU_EXP_CONFIG="configs/exp023.json")' in src
+    assert src.count("env=RUN_ENV") == 2 and src.count("env=TEST_ENV") == 1
+    assert src.index("env=TEST_ENV") < src.index("prepare_sft_exp022.py") < src.index("run_exp022.py")
     assert 'OUT = "/kaggle/working/exp023"' in src and "tests/test_exp023.py" in src
     assert 'COMMIT = "@@COMMIT@@"' in src
