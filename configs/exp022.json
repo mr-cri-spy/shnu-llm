@@ -9,10 +9,14 @@
     "kind": "fine_tune_release_candidate",
     "follows": "EXP-021 (FAIL): BFCL v4 simple_python 0.183, irrelevance 0.449, multiple 2 of 200 fit 512 tokens; confidence did not transfer",
     "changed_variables": [
+      "fine-tune stage: a second SFT of SHNU GPT at 1024 tokens (RoPE position interpolation) on the EXP-022 tool mix; a release-candidate recipe, not a single-variable ablation (components listed below)"
+    ],
+    "components": [
       "context: block_size 512 -> 1024 with linear RoPE position interpolation (rope_scale 2.0)",
       "data: adds ToolACE (diverse APIs), hand-off examples (called tool removed -> <handoff/>) and distractor examples (2-6 extra tools)"
     ]
   },
+  "base_recipe": "configs/exp016.json",
   "subject": {
     "name": "SHNU GPT",
     "experiment": "EXP-016",
@@ -89,7 +93,7 @@
     "G1": "BFCL v4 simple_python AST accuracy (simplified checker) >= 0.35 (EXP-021: 0.183)",
     "G2_irrelevance_min": 0.75,
     "G2": "BFCL v4 irrelevance: share of replies that are not a call >= 0.75 (EXP-021: 0.449)",
-    "G3_multiple_fit_min": 0.90,
+    "G3_multiple_fit_min": 0.9,
     "G3_multiple_acc_min": 0.25,
     "G3": "BFCL v4 multiple: >= 0.90 of the 200 cases fit 1024 tokens, and AST accuracy on those >= 0.25",
     "G4_call_precision_min": 0.75,
@@ -103,11 +107,21 @@
     "G6_bpb_forgetting_max": 0.05,
     "G6": "chat repetition (200 oasst1/dolly val, routed R1) <= 0.10593, and FineWeb-Edu val BPB at 512-token windows <= BPB(exp016_sft) + 0.05",
     "PASS": "G0 and G1 and G2 and G3 and G4 and G5 and G6",
-    "reported_not_gated": ["baseline (exp016_sft, 512) on the same BFCL cases", "hand-off vs plain reply split on irrelevance and held-out hand-off cases", "distractor exact rate by list length", "confidence scores per case (EXP-021 min_prob) for a later gatekeeper re-check", "train loss every 50 steps"]
+    "reported_not_gated": [
+      "baseline (exp016_sft, 512) on the same BFCL cases",
+      "hand-off vs plain reply split on irrelevance and held-out hand-off cases",
+      "distractor exact rate by list length",
+      "confidence scores per case (EXP-021 min_prob) for a later gatekeeper re-check",
+      "train loss every 50 steps"
+    ]
   },
   "reference_numbers_not_comparable": {
     "note": "official checker, each model's own prompt",
-    "Qwen3-0.6B": {"non_live_ast": 71.8, "irrelevance_detection": 80.8, "source": "https://benchmarklist.com/models/qwen3-0.6b-6/"}
+    "Qwen3-0.6B": {
+      "non_live_ast": 71.8,
+      "irrelevance_detection": 80.8,
+      "source": "https://benchmarklist.com/models/qwen3-0.6b-6/"
+    }
   },
   "compute": {
     "platform": "Kaggle, free GPU (one T4); no paid compute",
