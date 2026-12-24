@@ -70,8 +70,14 @@ def _views(batch, key, k, pad_id, pred_id, device):
 
 def train_arm(model, examples, *, jepa_lambda: float, jepa_k: int, epochs: int, batch: int, lr: float,
               warmup: int, min_ratio: float, weight_decay: float, betas, clip: float, seed: int,
-              pad_id: int, pred_id: int, device: str = "cpu", fp16: bool = False) -> Dict:
-    """Train in place. Returns a log with per-step losses; raises on a non-finite loss."""
+              pad_id: int, pred_id: int, device: str = "cpu", fp16: bool = False, accum: int = 1) -> Dict:
+    """Train in place. Returns a log with per-step losses; raises on a non-finite loss.
+
+    ``accum`` > 1 (EXP-022) splits each batch of ``batch`` conversations into ``accum`` micro-batches and
+    sums their gradients before one optimizer step (each micro-batch loss weighted by its share of the
+    batch's target tokens, so the step equals one full-batch token-mean step). JEPA needs accum == 1."""
+    if accum < 1 or (accum > 1 and jepa_lambda > 0):
+        raise ValueError("accum must be >= 1, and 1 when jepa_lambda > 0")
     torch.manual_seed(seed)
     decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
     no_decay = [p for n, p in model.named_parameters() if p.dim() < 2]
@@ -91,21 +97,38 @@ def train_arm(model, examples, *, jepa_lambda: float, jepa_k: int, epochs: int, 
             ex = [examples[i] for i in idx]
             for g in opt.param_groups:
                 g["lr"] = lr_at(step, total, lr, warmup, min_ratio)
-            x, y = collate([(e["inp"], e["lab"]) for e in ex], pad_id)
-            x, y = x.to(device), y.to(device)
-            with ctx():
-                _, ce = model(x, y)
-                loss = ce
-                jl = torch.zeros((), device=device)
-                if jepa_lambda > 0:
-                    tx, tn = _views(ex, "text", jepa_k, pad_id, pred_id, device)
-                    cx, cn = _views(ex, "code", 0, pad_id, pred_id, device)
-                    jl = jepa.jepa_loss(model, tx, tn, cx, cn)
-                    loss = ce + jepa_lambda * jl
-            if not torch.isfinite(loss):
-                raise FloatingPointError(f"non-finite loss at step {step}")
             opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
+            if accum == 1:
+                x, y = collate([(e["inp"], e["lab"]) for e in ex], pad_id)
+                x, y = x.to(device), y.to(device)
+                with ctx():
+                    _, ce = model(x, y)
+                    loss = ce
+                    jl = torch.zeros((), device=device)
+                    if jepa_lambda > 0:
+                        tx, tn = _views(ex, "text", jepa_k, pad_id, pred_id, device)
+                        cx, cn = _views(ex, "code", 0, pad_id, pred_id, device)
+                        jl = jepa.jepa_loss(model, tx, tn, cx, cn)
+                        loss = ce + jepa_lambda * jl
+                if not torch.isfinite(loss):
+                    raise FloatingPointError(f"non-finite loss at step {step}")
+                scaler.scale(loss).backward()
+            else:
+                jl = torch.zeros((), device=device)
+                n_tgt = sum(sum(t != IGNORE_INDEX for t in e["lab"]) for e in ex)
+                ce_sum = 0.0
+                size = math.ceil(len(ex) / accum)
+                for mb in (ex[i:i + size] for i in range(0, len(ex), size)):
+                    x, y = collate([(e["inp"], e["lab"]) for e in mb], pad_id)
+                    x, y = x.to(device), y.to(device)
+                    share = (y != IGNORE_INDEX).sum().item() / max(1, n_tgt)
+                    with ctx():
+                        _, mce = model(x, y)
+                    if not torch.isfinite(mce):
+                        raise FloatingPointError(f"non-finite loss at step {step}")
+                    scaler.scale(mce * share).backward()
+                    ce_sum += mce.item() * share
+                ce = torch.tensor(ce_sum)
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
             scaler.step(opt)

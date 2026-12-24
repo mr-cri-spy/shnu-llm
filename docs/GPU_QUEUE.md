@@ -20,6 +20,8 @@ logged loss is finite. **No session has run since 2026-12-16.**
 | EXP-011 chat SFT, CE vs CE + LLM-JEPA, 3 seeds | registered; runner built (`scripts/run_exp011.py`) | "well under 2 T4-hours for all 6 runs" (registration estimate) | roadmap 4.2 |
 | EXP-012 predict-then-retrieve | registered; scorer built | minutes on CPU or one T4 (registration estimate) | needs EXP-011 checkpoints |
 | EXP-015 125M → 34M distillation | draft PR #16 (owner branch), not merged | see PR #16 | needs the EXP-010 teacher |
+| EXP-021 Gatekeeper: confidence + BFCL v4 on SHNU GPT, no training | ran 2026-12-24: FAIL (`EXP-021_RESULTS.md`) | ~0.6 T4-hour used | done |
+| EXP-022 Handoff: 1024 context + ToolACE + hand-off training on a copy of SHNU GPT, BFCL v4 re-score | registered 2026-12-24 on branch `exp022/handoff`; runner, tests and kernel built | ~2.5 T4-hours (estimate) | queued after EXP-015 distillation; launch commands in `EXP-022.md` §11 |
 | EXP-014 Muon + WSD at 34M | draft PR #12 (owner branch), not merged | ~2.9 T4-hours (PR estimate) | does not need EXP-010 |
 
 ## 3. Parked or done
