@@ -6,7 +6,9 @@ Hugging Face token with write access to REPO. The checkpoint is only read.
 
 Steps: clone the repo at COMMIT, run the export tests, export to safetensors with scripts/export_hf.py
 (round-trip logits must match exactly), add the model card as README.md, upload the folder, then download
-it again and verify it against export_manifest.json.
+it again and verify it against export_manifest.json, then serve it from the Hub with `shnu serve --hf-repo`
+and check /chat end to end: one tool request must return a parsed tool call, one plain request must return
+text and no call. Prints PUSH DONE, then SERVE OK (exit 5 if the served checks fail).
 """
 import hashlib
 import json
@@ -14,6 +16,8 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+import urllib.request
 
 COMMIT = "@@COMMIT@@"
 REPO_ID = "Kirancrispy/shnu-gpt"
@@ -73,3 +77,44 @@ got = snapshot_download(REPO_ID, revision=rev, token=token)
 model, tok, cfg, man = load_export(got)
 print("PUSH DONE", json.dumps({"repo": REPO_ID, "revision": rev, "n_params": man.get("n_params"),
                                 "outputs": man.get("outputs"), "inputs": man.get("inputs")}), flush=True)
+
+# End to end: serve the uploaded revision from the Hub and call /chat as a client would.
+env = dict(os.environ, HF_TOKEN=token, PYTHONPATH=f"{REPO}/src")
+srv = subprocess.Popen([sys.executable, "-m", "shnu_llm.cli", "serve", "--hf-repo", REPO_ID, "--hf-revision", rev,
+                        "--port", "8765", "--label", "shnu-gpt"], cwd=REPO, env=env)
+
+
+def post(path, body, timeout=120):
+    req = urllib.request.Request(f"http://127.0.0.1:8765{path}", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
+
+
+try:
+    for _ in range(120):
+        try:
+            health = json.loads(urllib.request.urlopen("http://127.0.0.1:8765/health", timeout=5).read())
+            break
+        except Exception:
+            if srv.poll() is not None:
+                print(f"server exited early (rc={srv.returncode})", flush=True)
+                sys.exit(5)
+            time.sleep(2)
+    else:
+        print("server did not come up in 240 s", flush=True)
+        sys.exit(5)
+    tools = [{"name": "get_weather", "description": "Current weather for a city.",
+              "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}]
+    tool_r = post("/chat", {"messages": [{"role": "user", "content": "What is the weather in Mysore right now?"}],
+                            "tools": tools, "max_new_tokens": 64})
+    chat_r = post("/chat", {"messages": [{"role": "user", "content": "Give me one tip for a good morning routine."}],
+                            "max_new_tokens": 64})
+    ok = bool(tool_r.get("tool_call") and tool_r["tool_call"].get("name") == "get_weather"
+              and chat_r.get("tool_call") is None and (chat_r.get("message") or {}).get("content", "").strip())
+    print("SERVE", json.dumps({"health": health, "tool": tool_r, "chat": chat_r}), flush=True)
+    if not ok:
+        print("served /chat checks failed", flush=True)
+        sys.exit(5)
+    print("SERVE OK", json.dumps({"repo": REPO_ID, "revision": rev}), flush=True)
+finally:
+    srv.terminate()

@@ -119,4 +119,6 @@ def test_push_kernel_build(tmp_path):
     i_private, i_upload = src.index("private=True"), src.index("upload_folder(")
     assert i_test < i_export < i_private < i_upload
     assert src.index("repo_info(REPO_ID).private") < i_upload
+    assert i_upload < src.index('"PUSH DONE"') < src.index('"serve", "--hf-repo", REPO_ID') < src.index('"SERVE OK"')
+    assert '"tools": tools' in src and 'chat_r.get("tool_call") is None' in src     # one call, one plain reply
     assert os.path.exists(os.path.join(ROOT, "docs/MODEL_CARD_SHNU_GPT.md"))
