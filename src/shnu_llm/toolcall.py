@@ -63,3 +63,55 @@ def parse_call(text: str) -> Optional[Dict]:
 
 def is_call(text: str) -> bool:
     return text.lstrip().startswith(OPEN)
+
+
+def is_call_start(text: str) -> bool:
+    """True when a reply's first tokens open a tool call (leading whitespace ignored)."""
+    t = text.lstrip()
+    return t.startswith(OPEN) or (len(t) >= 5 and OPEN.startswith(t))
+
+
+def probe_len(tok) -> int:
+    """Tokens to decode plainly before deciding whether the reply is a tool call."""
+    return len(tok.encode(OPEN).ids) + 1
+
+
+def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_penalty: float,
+                    use_cache: bool = True, ban_eos: bool = False):
+    """Greedy reply that routes its decoding (EXP-018).
+
+    The first ``probe_len(tok)`` tokens are decoded plainly. If they open a tool call, the rest is
+    decoded plainly too, so the call can copy tool names, keys and JSON punctuation from the prompt;
+    otherwise the rest is decoded with ``repetition_penalty``. Returns only the new token ids.
+    ``ban_eos`` forbids <eos> (the EOS-banned harness); it uses the uncached path.
+    """
+    import torch
+    from .model import apply_repetition_controls
+
+    def step_loop(x, n, pen):
+        for _ in range(n):
+            lg = model(x[:, -model.cfg.block_size:])[0][:, -1, :]
+            lg[:, eos_id] = -float("inf")
+            if pen != 1.0:
+                lg = apply_repetition_controls(lg.clone(), x, pen, 0)
+            x = torch.cat([x, lg.argmax(-1, keepdim=True)], 1)
+        return x
+
+    start = idx.size(1)
+    k = min(probe_len(tok), max_new_tokens)
+    model.eval()
+    with torch.no_grad():
+        if ban_eos:
+            x = step_loop(idx, k, 1.0)
+        else:
+            x = model.generate(idx, k, temperature=0, eos_id=eos_id, use_cache=use_cache)
+        head = x[0, start:].tolist()
+        if (not ban_eos and eos_id in head) or len(head) >= max_new_tokens:
+            return head[:head.index(eos_id) + 1] if eos_id in head else head
+        pen = 1.0 if is_call_start(tok.decode(head)) else repetition_penalty
+        if ban_eos:
+            x = step_loop(x, max_new_tokens - k, pen)
+        else:
+            x = model.generate(x, max_new_tokens - k, temperature=0, eos_id=eos_id, use_cache=use_cache,
+                               repetition_penalty=pen)
+    return x[0, start:].tolist()
