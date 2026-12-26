@@ -133,10 +133,14 @@ def _vocab(tok) -> _Vocab:
 
 
 class GuidedDecoder:
-    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8):
+    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None):
         self.model, self.tok, self.device, self.max_new, self.batch = model, tok, device, max_new, batch
+        self.stop_fn = stop_fn          # e.g. a server deadline: when it returns True, decoding stops (unclosed)
         self.block = model.cfg.block_size
         self.pad = tok.token_to_id("<pad>") or 0
+
+    def _stopped(self) -> bool:
+        return bool(self.stop_fn is not None and self.stop_fn())
 
     # ------------------------------------------------------------ model access
     def _ids(self, prompt: Sequence[int], text: str) -> List[int]:
@@ -182,6 +186,8 @@ class GuidedDecoder:
         n_reply = len(ids) - len(prompt)
         gen: List[int] = []
         while n_reply + len(gen) < self.max_new:
+            if self._stopped():
+                return None
             lg = self._logits_last(ids + gen)
             if allow is not None:
                 keep = list(allow) + (list(stop_ids) if gen and stop_ids else [])
@@ -226,6 +232,8 @@ class GuidedDecoder:
         n_reply = len(ids) - len(prompt)
         gen: List[int] = []
         while n_reply + len(gen) < self.max_new:
+            if self._stopped():
+                return None
             gen.append(int(self._logits_last(ids + gen).argmax()))
             e = value_end('"' + self.tok.decode(gen))
             if e is not None and e > 0:
@@ -244,7 +252,7 @@ class GuidedDecoder:
         text += name + ARGS_HEAD
         used: List[str] = []
         while True:
-            if self._over(prompt, text):
+            if self._over(prompt, text) or self._stopped():
                 return text
             left = [k for k in props if k not in used]
             sep = ", " if used else ""
