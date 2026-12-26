@@ -82,6 +82,12 @@ does both:
 
 This is `shnu_llm.toolcall.routed_generate`, and it is the default of the server's `/chat` endpoint.
 
+When the request lists tools and the reply opens a call, `/chat` also decodes the call against the listed
+schemas (`shnu_llm.guided`, default `guided_calls: true`): the name is chosen from the listed names, keys from
+the tool's parameters (required ones before the call may close), and values by declared type (quoted strings,
+numbers, booleans, enums). A call that closes is then valid JSON for a listed tool; its values can still be
+wrong. This fixes failures like `{"city": Mysore}` (no quotes), seen when serving from the Hub.
+
 ## Evaluation (measured on held-out data)
 
 | | Plain greedy | Routed, penalty 1.2 (default) |
