@@ -1,0 +1,77 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-021",
+    "title": "Gatekeeper: can SHNU GPT tell which tool requests it gets right, and does that hold on a public benchmark (BFCL)? No training",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-021.md",
+    "registered_on": "2026-12-24",
+    "kind": "evaluation_only",
+    "changed_variables": ["none: measures confidence and BFCL accuracy of the existing SHNU GPT"]
+  },
+  "base_recipe": "configs/exp018.json",
+  "subject": {
+    "name": "SHNU GPT",
+    "experiment": "EXP-016",
+    "file": "exp016_sft.pt from the output of Kaggle notebook kirancrispy/shnu-gpt version 2; read only",
+    "required_version_tag": "exp016-sft",
+    "sha256": "recorded at run time; must be identical before and after"
+  },
+  "decoding": {
+    "rule": "EXP-018 R1, the serving default: toolcall.routed_generate, plain for tool calls, repetition penalty 1.2 otherwise",
+    "route_penalty": 1.2,
+    "tool_max_new_tokens": 96
+  },
+  "data": {
+    "in_distribution": "EXP-016 val split rebuilt by scripts/prepare_sft_exp016.py (must reproduce n=2283, tokens=834357); every glaive conversation whose first assistant turn is a call (call case) or is not a call (no-call case)",
+    "split": "gatekeeper.is_calibration: blake2b of the case id, even = calibration, odd = test",
+    "bfcl": {
+      "repo": "https://github.com/ShishirPatil/gorilla",
+      "commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+      "dir": "berkeley-function-call-leaderboard/bfcl_eval/data",
+      "license": "apache-2.0",
+      "files": {
+        "BFCL_v4_simple_python.json": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+        "BFCL_v4_multiple.json": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+        "BFCL_v4_irrelevance.json": "2b6ed4c2e992cdcf5f1678a701851f944bef7550ee026ed1ddb89efed5be01a6",
+        "possible_answer/BFCL_v4_simple_python.json": "90cd5bc653690ee8e459b5b3f3fc9458606f7f3fcbf795bb51b7dc581f8c86dc",
+        "possible_answer/BFCL_v4_multiple.json": "244e00ce9395df948bcafc7bee64e8f9c87ef70887587d83cae45b13699f3047"
+      },
+      "categories": {"simple_python": 400, "multiple": 200, "irrelevance": 240},
+      "checker": "gatekeeper.ast_match, a simplified BFCL AST check; not the official checker"
+    },
+    "skip_rule": "a case whose prompt plus tool_max_new_tokens does not fit block_size 512 is skipped and counted"
+  },
+  "correctness": {
+    "glaive_call": "reply parses as a call and equals the reference call exactly",
+    "glaive_no_call": "reply is not a call",
+    "bfcl_simple_multiple": "reply parses as a call and gatekeeper.ast_match accepts it",
+    "bfcl_irrelevance": "reply is not a call"
+  },
+  "confidence": {
+    "kinds": ["min_prob", "mean_logprob"],
+    "span": "gatekeeper.decision_span: all tokens of a call; the first probe_len tokens of a plain reply",
+    "selection": "gatekeeper.pick_score on the calibration split only: the kind with larger coverage at the target precision, then its threshold",
+    "target_precision": 0.95,
+    "min_kept": 30
+  },
+  "gates": {
+    "G0": "val set reproduces EXP-016 (n, tokens), BFCL file sha256 all match, checkpoint sha256 identical before and after",
+    "G1_precision_min": 0.95,
+    "G1_coverage_min": 0.60,
+    "G1": "on the in-distribution test split, with the calibration threshold: precision >= 0.95 and coverage >= 0.60",
+    "G2_precision_min": 0.90,
+    "G2_min_kept": 20,
+    "G2": "on BFCL (simple_python + multiple + irrelevance pooled), with the same threshold: at least 20 kept and precision >= 0.90",
+    "PASS": "G0 and G1 and G2",
+    "reported_not_gated": ["BFCL accuracy per category with no threshold", "BFCL coverage at the threshold", "router curves (coverage at precision 0.90 / 0.95 / 0.98) per split"]
+  },
+  "reference_numbers_not_comparable": {
+    "note": "published BFCL v4 numbers use the official checker and each model's own prompt format",
+    "Qwen3-0.6B": {"non_live_ast": 71.8, "irrelevance_detection": 80.8, "source": "https://benchmarklist.com/models/qwen3-0.6b-6/"}
+  },
+  "compute": {
+    "platform": "Kaggle, free GPU (T4); no training",
+    "estimate_gpu_hours": 1.0
+  }
+}

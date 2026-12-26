@@ -15,6 +15,8 @@ import json
 from typing import Dict, List, Optional, Sequence
 
 OPEN, CLOSE = "<tool_call>", "</tool_call>"
+# EXP-022: the whole reply when no listed tool fits a request that needs one; the caller escalates it
+HANDOFF = "<handoff/>"
 SYSTEM_HEAD = ("You can call tools. To call one, reply with only "
                "<tool_call>{\"name\": ..., \"arguments\": {...}}</tool_call>. Tools: ")
 
@@ -71,6 +73,17 @@ def is_call_start(text: str) -> bool:
     return t.startswith(OPEN) or (len(t) >= 5 and OPEN.startswith(t))
 
 
+def is_handoff(text: str) -> bool:
+    """True when a reply is the hand-off tag (EXP-022), alone, whitespace ignored."""
+    return text.strip() == HANDOFF
+
+
+def is_plain_route(text: str) -> bool:
+    """Decode the rest plainly (no repetition penalty): a tool call or a hand-off tag has started."""
+    t = text.lstrip()
+    return is_call_start(text) or t.startswith(HANDOFF) or (len(t) >= 5 and HANDOFF.startswith(t))
+
+
 def probe_len(tok) -> int:
     """Tokens to decode plainly before deciding whether the reply is a tool call."""
     return len(tok.encode(OPEN).ids) + 1
@@ -80,7 +93,8 @@ def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_pen
                     use_cache: bool = True, ban_eos: bool = False, stop_fn=None):
     """Greedy reply that routes its decoding (EXP-018).
 
-    The first ``probe_len(tok)`` tokens are decoded plainly. If they open a tool call, the rest is
+    The first ``probe_len(tok)`` tokens are decoded plainly. If they open a tool call (or the EXP-022
+    hand-off tag), the rest is
     decoded plainly too, so the call can copy tool names, keys and JSON punctuation from the prompt;
     otherwise the rest is decoded with ``repetition_penalty``. Returns only the new token ids.
     ``ban_eos`` forbids <eos> (the EOS-banned harness); it uses the uncached path.
@@ -109,7 +123,7 @@ def routed_generate(model, idx, max_new_tokens: int, tok, eos_id, repetition_pen
         head = x[0, start:].tolist()
         if (not ban_eos and eos_id in head) or len(head) >= max_new_tokens:
             return head[:head.index(eos_id) + 1] if eos_id in head else head
-        pen = 1.0 if is_call_start(tok.decode(head)) else repetition_penalty
+        pen = 1.0 if is_plain_route(tok.decode(head)) else repetition_penalty
         if ban_eos:
             x = step_loop(x, max_new_tokens - k, pen)
         else:

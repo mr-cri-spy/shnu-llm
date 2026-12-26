@@ -81,6 +81,8 @@ def to_llama_state_dict(sd: dict, cfg) -> dict:
 
 def llama_config(cfg, bos_id: int, eos_id: int, pad_id: int, dtype: str = "float32") -> dict:
     """Hugging Face ``config.json`` for the mapped weights."""
+    if getattr(cfg, "rope_scale", 1.0) != 1.0:
+        raise ValueError("rope_scale != 1 (position interpolation, EXP-022) is not exported to Llama yet")
     return {
         "architectures": ["LlamaForCausalLM"],
         "model_type": "llama",

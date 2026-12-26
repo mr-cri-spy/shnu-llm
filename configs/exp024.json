@@ -1,0 +1,131 @@
+{
+  "config_schema_version": 1,
+  "experiment": {
+    "id": "EXP-024",
+    "title": "Handoff, two epochs: EXP-023 trained for 2 epochs instead of 1",
+    "status": "REGISTERED, NOT RUN",
+    "registration": "docs/experiments/EXP-024.md",
+    "registered_on": "2026-12-24",
+    "kind": "fine_tune_release_candidate",
+    "follows": "EXP-023 (FAIL): hand-off works (BFCL irrelevance 0.7625, held-out hand-off 0.969) but new-tool reach is low (simple_python 0.2525, multiple 0.181, pooled precision 0.231) and held-out ToolACE exact is 0.230",
+    "changed_variables": [
+      "train.epochs 1 -> 2 (vs EXP-023); data, model, eval and every gate are EXP-023's"
+    ],
+    "inherits": "configs/exp023.json: everything except train.epochs; eval adds reported-only error types (call_error) and reference token counts"
+  },
+  "base_recipe": "configs/exp023.json",
+  "subject": {
+    "name": "SHNU GPT",
+    "experiment": "EXP-016",
+    "file": "exp016_sft.pt from the output of Kaggle notebook kirancrispy/shnu-gpt version 2; read only, never written",
+    "required_version_tag": "exp016-sft",
+    "sha256": "recorded at run time; must be identical before and after"
+  },
+  "output": {
+    "file": "exp024_handoff.pt",
+    "version_tag": "exp024-handoff",
+    "note": "a new file; EXP-010 base and exp016_sft.pt stay untouched"
+  },
+  "model": {
+    "block_size": 1024,
+    "rope_scale": 2.0,
+    "rope": "linear position interpolation (Chen et al. 2023, arXiv 2306.15595): position p rotates as p / 2, so 1024 positions reuse the angles the model saw at 512"
+  },
+  "data": {
+    "builder": "scripts/prepare_sft_exp022.py",
+    "block_size": 1024,
+    "tokenizer_sha256": "1bf9397a6213d1a303c9d149d028fa2c456dd1a94da57c233b5b21588d1ac017",
+    "sources": {
+      "oasst1": "as EXP-016 (Apache-2.0, pinned revision)",
+      "dolly": "as EXP-016 (CC BY-SA 3.0), revision and sha256 recorded at build time",
+      "glaive": "as EXP-016 (Apache-2.0); train sampled to 30000 rows by the same hash order; fitted at 1024 tokens",
+      "toolace": "Team-ACE/ToolACE data.json (Apache-2.0, arXiv 2409.00920), revision and sha256 recorded at build time; English rows only; Python-style calls rewritten to the SHNU format; a multi-call or unparsed turn ends the conversation before it; val = hash per mille < 20"
+    },
+    "augmentation": {
+      "handoff_train": 5000,
+      "distract_train": 5000,
+      "val_cap_each": 400,
+      "handoff": "handoff.handoff_example: called tool removed from the list (1-3 unrelated pool tools if none left), answer = <handoff/>",
+      "distract": "handoff.distractor_example: 2-6 unrelated pool tools inserted at random places, answer = original call",
+      "selection": "train call-first conversations (glaive + toolace) in hash order: first 5000 -> handoff, next 5000 -> distract; disjoint",
+      "seed": "every random choice from handoff.rng_for(example id)"
+    },
+    "leakage": {
+      "rule": "drop every train conversation (glaive, toolace) whose tool list holds a BFCL v4 simple_python / multiple / irrelevance function name (handoff.norm_name) or whose user turn equals a BFCL question; the distractor pool excludes those names too",
+      "required_after_filter": 0
+    },
+    "bfcl": "same files, commit and sha256 as configs/exp021.json",
+    "toolace_max_unparsed_first_rate": 0.05,
+    "toolace_min_converted": 5000,
+    "toolace_check_note": "known before registration from EXP-022: 11,294 English rows, 6,413 converted, 4,110 dropped at the first answer (multi-call or unparsed, not split), 766 no tool list"
+  },
+  "train": {
+    "init": "exp016_sft.pt (copy in memory)",
+    "epochs": 2,
+    "batch_conversations": 16,
+    "accum": 2,
+    "lr": 3e-05,
+    "warmup_steps": 100,
+    "min_lr_ratio": 0.1,
+    "lr_schedule": "linear warmup, cosine to lr*min_lr_ratio (sft_exp.lr_at)",
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "dtype": "float16",
+    "seed": 2026
+  },
+  "eval": {
+    "decoding": "EXP-018 R1 (toolcall.routed_generate, penalty 1.2; tool calls and <handoff/> decoded plainly)",
+    "route_penalty": 1.2,
+    "tool_max_new_tokens": 96,
+    "chat_cases": 200,
+    "chat_max_new_tokens": 80,
+    "fineweb_val_windows": 400,
+    "fineweb_window_tokens": 512,
+    "skip_rule": "a case whose prompt plus 96 new tokens does not fit 1024 tokens is skipped and counted",
+    "baseline": "exp016_sft.pt at 512 tokens on the same BFCL cases (reported, not gated)"
+  },
+  "gates": {
+    "G0": "subject sha256 identical before and after; BFCL sha256 all match; 0 leaking train conversations after the filter; every step done and every loss finite; ToolACE first answers that do not parse <= 0.05 of English rows and converted ToolACE rows >= 5000",
+    "G1_simple_min": 0.35,
+    "G1": "BFCL v4 simple_python AST accuracy (simplified checker) >= 0.35 (EXP-021: 0.183)",
+    "G2_irrelevance_min": 0.75,
+    "G2": "BFCL v4 irrelevance: share of replies that are not a call >= 0.75 (EXP-021: 0.449)",
+    "G3_multiple_fit_min": 0.9,
+    "G3_multiple_acc_min": 0.25,
+    "G3": "BFCL v4 multiple: >= 0.90 of the 200 cases fit 1024 tokens, and AST accuracy on those >= 0.25",
+    "G4_call_precision_min": 0.75,
+    "G4": "BFCL pooled (simple_python + multiple + irrelevance): correct calls / calls made >= 0.75",
+    "G5_exact_min": 0.85,
+    "G5_no_call_min": 0.88,
+    "G5_handoff_min": 0.85,
+    "G5_false_handoff_max": 0.05,
+    "G5": "held-out in distribution: glaive+toolace first-turn calls exact >= 0.85; glaive no-call cases not a call >= 0.88; held-out hand-off cases not a call >= 0.85; call cases answered with <handoff/> <= 0.05",
+    "G6_chat_repetition_max": 0.10593,
+    "G6_bpb_forgetting_max": 0.05,
+    "G6": "chat repetition (200 oasst1/dolly val, routed R1) <= 0.10593, and FineWeb-Edu val BPB at 512-token windows <= BPB(exp016_sft) + 0.05",
+    "PASS": "G0 and G1 and G2 and G3 and G4 and G5 and G6",
+    "reported_not_gated": [
+      "baseline (exp016_sft, 512) on the same BFCL cases",
+      "hand-off vs plain reply split on irrelevance and held-out hand-off cases",
+      "distractor exact rate by list length",
+      "confidence scores per case (EXP-021 min_prob) for a later gatekeeper re-check",
+      "train loss every 50 steps"
+    ]
+  },
+  "reference_numbers_not_comparable": {
+    "note": "official checker, each model's own prompt",
+    "Qwen3-0.6B": {
+      "non_live_ast": 71.8,
+      "irrelevance_detection": 80.8,
+      "source": "https://benchmarklist.com/models/qwen3-0.6b-6/"
+    }
+  },
+  "compute": {
+    "platform": "Kaggle, free GPU (one T4); no paid compute",
+    "estimate_gpu_hours": 3.4,
+    "estimate_note": "from EXP-023's measured 2.13 h: training ~1.2 h per epoch, eval and baseline ~0.9 h, data build ~0.05 h"
+  },
+  "result_keys_note": "exp024_result.json keeps EXP-022's key names: fineweb_bpb_512.exp022 is the model trained in this run"
+}
