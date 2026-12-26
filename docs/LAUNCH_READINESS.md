@@ -7,13 +7,18 @@ announcement is a separate decision for the owner.
 ## Checklist
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| 1 | Weights and tokenizer in the private HF repo, verified against `export_manifest.json` | **Done** (2026-12-26) | Kaggle `shnu gpt decoding` version 12: `PUSH DONE`, revision `dd5305b88ed57079417201d49076714425bc142e`, repo private. model.safetensors `90ed6e1f…`, tokenizer `1bf9397a…` (registered), checkpoint `f12c8682…`, 125,559,552 parameters, round-trip logits equal; downloaded again and loaded from the Hub. |
+| 1 | Weights and tokenizer in the private HF repo, verified against `export_manifest.json` | **Done** (2026-12-26) | Kaggle `shnu gpt decoding` version 13 (commit `813c181`): `PUSH DONE`, revision **`cb3b54c31f340b2557b7066919438a466ae4a863`**, repo private, 125,559,552 parameters, round-trip logits equal, downloaded again and loaded from the Hub. Hashes: model.safetensors `3092c34a…`, config `0cd42a74…`, tokenizer `1bf9397a…` (registered), from checkpoint `f12c8682…`. (Version 12 uploaded revision `dd5305b` from the same checkpoint; its model.safetensors hash differed, `90ed6e1f…`, though both round-trip exactly. Why the bytes differ is open.) |
 | 2 | Model passes its registered gates with routed decoding | **Done** | EXP-018 PASS: chat repetition 0.080 (limit 0.106), valid calls 0.965, exact 0.875, false calls 0.05 (`EXP-018_RESULTS.md`) |
-| 3 | Chat endpoint serving from HF, tested end to end | **Fix in this PR, re-run pending** | Version 12 served revision `dd5305b` from the Hub; health ok and the plain request answered, but the tool request failed: the model wrote `{"city": Mysore}` (no quotes), so no valid call came back. `/chat` now decodes calls against the listed schema by default (`guided_calls`, `shnu_llm.guided`, EXP-025), which forces the quotes a string value needs. The push kernel re-runs the same check (`SERVE OK`). |
+| 3 | Chat endpoint serving from HF, tested end to end | **Done** (2026-12-26) | Version 13 served revision `cb3b54c` with `shnu serve --hf-repo`: `SERVE OK`. Tool request ("weather in Mysore") returned the valid call `get_weather {"city": "Mysore"}`; plain request returned text and no call. Version 12 had failed this check (`{"city": Mysore}`, no quotes); the fix is schema-guided calls in `/chat` (`guided_calls`, default on). |
 | 4 | This note, with honest limits | Done | below, and `MODEL_CARD_SHNU_GPT.md` |
 
 `HF_TOKEN` is set in the Kaggle notebook (2026-12-26), so each re-run of the push kernel uploads, verifies and
-serves without further setup.
+serves without further setup. Serve the pinned revision:
+
+    shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision cb3b54c31f340b2557b7066919438a466ae4a863 --label shnu-gpt
+
+What is left is the owner's: merge PR 24 (and the experiment PRs it does not depend on), and decide whether
+anything becomes public.
 
 ## What ships
 EXP-016 fine-tune of the EXP-010 base (125.6M parameters, trained from scratch), 512-token context, served

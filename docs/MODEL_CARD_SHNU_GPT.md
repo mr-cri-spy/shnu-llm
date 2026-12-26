@@ -121,7 +121,7 @@ fine-tune is 1.106 (base 1.021). Full records: `docs/experiments/EXP-016_RESULTS
 git clone https://github.com/mr-cri-spy/shnu-llm && cd shnu-llm
 pip install -e . huggingface_hub safetensors
 export HF_TOKEN=...   # this repo is private: a read token for an account with access
-shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision <commit sha> --label shnu-gpt
+shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision cb3b54c31f340b2557b7066919438a466ae4a863 --label shnu-gpt
 ```
 
 ```bash
