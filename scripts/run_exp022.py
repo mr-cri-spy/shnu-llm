@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import shnu_llm as S  # noqa: E402
 from shnu_llm import gatekeeper as GK  # noqa: E402
+from shnu_llm import guided as GD  # noqa: E402
 from shnu_llm import sft_exp  # noqa: E402
 from shnu_llm import toolcall as TC  # noqa: E402
 from shnu_llm.sft import render_prompt  # noqa: E402
@@ -135,27 +136,58 @@ def judge(case: dict, text: str) -> bool:
     return GK.ast_match(p, case["answer"])
 
 
+def guided_on() -> bool:
+    """EXP-025: calls decoded against the listed schemas (shnu_llm.guided); older configs decode freely.
+    EXP-026 ("guided_copy"): the same, and string values may also be copied from the user's request."""
+    return EXP["eval"].get("call_decoding") in ("guided", "guided_copy")
+
+
+def last_user(messages) -> str:
+    return next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+
+
 @torch.no_grad()
 def run_cases(model, tok, cases, device, block):
     dec = {"route_penalty": EXP["eval"]["route_penalty"]}
     n_new = EXP["eval"]["tool_max_new_tokens"]
     bos = tok.token_to_id("<bos>")
     probe = TC.probe_len(tok)
+    gd = (GD.GuidedDecoder(model, tok, device, n_new, batch=16,
+                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy",
+                           name_mean=EXP["eval"].get("name_scoring", "sum") == "mean",
+                           prefix_cache=bool(EXP["eval"].get("prefix_cache", False))) if guided_on() else None)
     done, skipped = [], {}
-    for c in cases:
+    t0 = time.time()
+    for i, c in enumerate(cases):
+        if i and i % 200 == 0:  # progress only; the results are printed at the end
+            print(f"cases {i}/{len(cases)} {time.time() - t0:.0f}s", flush=True)
         prompt = [bos] + tok.encode(render_prompt(c["messages"])).ids
         if len(prompt) + n_new > block:
             skipped[c["category"]] = skipped.get(c["category"], 0) + 1
             continue
         out, _ = _greedy(model, tok, c["messages"], n_new, device, dec)
-        text = tok.decode(out)
+        text = plain = tok.decode(out)
+        tools = TC.tools_from_system(c["messages"][0]["content"]) if c["messages"][0]["role"] == "system" else None
+        if gd is not None and TC.is_call(plain) and tools:
+            text = gd.call(prompt, tools, copy_from=last_user(c["messages"]))
+            out = tok.encode(text).ids
         call = TC.is_call(text)
         probs = GK.score_reply(model, prompt, out, GK.decision_span(out, call, probe), device)
-        done.append({"id": c["id"], "category": c["category"], "is_call": call, "handoff": TC.is_handoff(text),
-                     "correct": judge(c, text), "prompt_tokens": len(prompt), "n_tools": c.get("n_tools"),
-                     "scores": GK.span_scores(probs), "reply": text[:300], "error": call_error(c, text),
-                     "ref_tokens": len(tok.encode(c["reference"]).ids) if c.get("reference") else None})
+        row = {"id": c["id"], "category": c["category"], "is_call": call, "handoff": TC.is_handoff(text),
+               "correct": judge(c, text), "prompt_tokens": len(prompt), "n_tools": c.get("n_tools"),
+               "scores": GK.span_scores(probs), "reply": text[:300], "error": call_error(c, text),
+               "ref_tokens": len(tok.encode(c["reference"]).ids) if c.get("reference") else None}
+        if gd is not None:
+            row.update({"plain_reply": plain[:300], "plain_correct": judge(c, plain), "plain_error": call_error(c, plain),
+                        "plain_is_call": TC.is_call(plain)})
+        done.append(row)
     return done, skipped
+
+
+def plain_view(rows):
+    """The same rows as free (EXP-023) decoding scored them: reported next to the guided numbers."""
+    return [dict(r, correct=r["plain_correct"], error=r["plain_error"], is_call=r["plain_is_call"])
+            for r in rows if "plain_correct" in r]
 
 
 def summary(rows, skipped):
@@ -251,22 +283,39 @@ def run(a) -> dict:
     if a.baseline:
         base_rows, base_skip = run_cases(m0, tok, bfcl, a.device, cfg0.block_size)
     del m0
-    # 2. the copy at 1024 tokens with position interpolation, fine-tuned
-    cfg, model = load_subject(a.sft_ckpt, a.smoke, EXP["model"]["block_size"], EXP["model"]["rope_scale"])
-    train = examples(tok, load_jsonl(os.path.join(a.sft, "train.jsonl")), cfg.block_size)
-    model.to(a.device)
-    t0 = time.time()
-    log = sft_exp.train_arm(model, train, jepa_lambda=0.0, jepa_k=0, epochs=tr["epochs"],
-                            batch=tr["batch_conversations"], lr=tr["lr"], warmup=tr["warmup_steps"],
-                            min_ratio=tr["min_lr_ratio"], weight_decay=tr["weight_decay"],
-                            betas=(tr["beta1"], tr["beta2"]), clip=tr["grad_clip"], seed=tr["seed"], pad_id=pad_id,
-                            pred_id=pad_id, device=a.device,
-                            fp16=tr["dtype"] == "float16" and a.device.startswith("cuda"), accum=tr["accum"])
-    train_s = time.time() - t0
+    # 2. the copy at 1024 tokens with position interpolation, fine-tuned (EXP-025: or an earlier run's
+    #    fine-tuned copy, read only, when --trained-ckpt is given and its version tag is the registered one)
     os.makedirs(a.out, exist_ok=True)
-    torch.save({"model": model.state_dict(), "config": dict(cfg.__dict__, version=EXP["output"]["version_tag"]),
-                "step": log["steps"], "exp022": {"subject_sha256": before}},
-               os.path.join(a.out, EXP["output"]["file"]))
+    t0 = time.time()
+    if a.trained_ckpt:
+        want = EXP["trained"]["required_version_tag"]
+        ck = torch.load(a.trained_ckpt, map_location="cpu", weights_only=False)
+        tag = ck["config"].get("version")
+        if not a.smoke and tag != want:
+            raise SystemExit(f"{a.trained_ckpt}: version tag {tag!r}, expected {want!r}")
+        c = {k: v for k, v in ck["config"].items() if k in S.ShnuConfig.__dataclass_fields__}
+        cfg = S.ShnuConfig(**c)
+        cfg.dropout = 0.0
+        model = S.ShnuLM(cfg)
+        model.load_state_dict(ck["model"])
+        model.to(a.device)
+        log = {"steps": ck.get("step"), "ce": [0.0] * int(ck.get("step") or 0), "reused": a.trained_ckpt,
+               "reused_sha256": sha256(a.trained_ckpt)}
+        del ck
+    else:
+        cfg, model = load_subject(a.sft_ckpt, a.smoke, EXP["model"]["block_size"], EXP["model"]["rope_scale"])
+        train = examples(tok, load_jsonl(os.path.join(a.sft, "train.jsonl")), cfg.block_size)
+        model.to(a.device)
+        log = sft_exp.train_arm(model, train, jepa_lambda=0.0, jepa_k=0, epochs=tr["epochs"],
+                                batch=tr["batch_conversations"], lr=tr["lr"], warmup=tr["warmup_steps"],
+                                min_ratio=tr["min_lr_ratio"], weight_decay=tr["weight_decay"],
+                                betas=(tr["beta1"], tr["beta2"]), clip=tr["grad_clip"], seed=tr["seed"], pad_id=pad_id,
+                                pred_id=pad_id, device=a.device,
+                                fp16=tr["dtype"] == "float16" and a.device.startswith("cuda"), accum=tr["accum"])
+        torch.save({"model": model.state_dict(), "config": dict(cfg.__dict__, version=EXP["output"]["version_tag"]),
+                    "step": log["steps"], "exp022": {"subject_sha256": before}},
+                   os.path.join(a.out, EXP["output"]["file"]))
+    train_s = time.time() - t0
     model.eval()
     # 3. gate eval
     t1 = time.time()
@@ -277,12 +326,14 @@ def run(a) -> dict:
                                          dec={"route_penalty": EXP["eval"]["route_penalty"]})
     bpb1 = bpb_512(model, a, tb)
     after = sha256(a.sft_ckpt)
+    trained_after = sha256(a.trained_ckpt) if a.trained_ckpt else None
     leak = (dstats.get("leakage") or {}).get("train_leaking_after_filter", 0 if a.smoke else None)
     ta = (dstats.get("sources") or {}).get("toolace") or {}
     r = {"experiment": EXP["experiment"]["id"], "config": os.path.relpath(CONFIG, ROOT) if os.path.isabs(CONFIG) else CONFIG,
          "subject": {"path": a.sft_ckpt, "sha256_before": before, "sha256_after": after},
          "data": dstats,
-         "integrity": {"subject_unchanged": before == after, "bfcl_files_ok": bfcl_ok,
+         "integrity": {"subject_unchanged": before == after and (not a.trained_ckpt or trained_after == log["reused_sha256"]),
+                       "bfcl_files_ok": bfcl_ok,
                        "leaking_train_rows": leak,
                        "toolace_keep_ok": a.smoke or toolace_ok(ta, EXP["data"])[0],
                        "steps_planned": log["steps"], "steps_done": len(log["ce"]), "all_losses_finite": True,
@@ -295,7 +346,14 @@ def run(a) -> dict:
          "baseline_exp016_512": None if base_rows is None else
          {"by_category": summary(base_rows, base_skip), "call_precision": call_precision(base_rows)},
          "samples": {"chat": chat_samples},
-         "loss_log_every_50": log["ce"][::50]}
+         "loss_log_every_50": [] if a.trained_ckpt else log["ce"][::50]}
+    if a.trained_ckpt:
+        r["trained"] = {"path": a.trained_ckpt, "sha256": log["reused_sha256"], "step": log["steps"]}
+    if guided_on():
+        pb, ph = plain_view(bf_rows), plain_view(ho_rows)
+        r["plain_decoding"] = {"bfcl": {"by_category": summary(pb, bf_skip), "call_precision": call_precision(pb)},
+                               "held_out": {"by_category": summary(ph, ho_skip)},
+                               "errors_by_category": {"bfcl": error_counts(pb), "held_out": error_counts(ph)}}
     r["verdict"] = verdict(r)
     json.dump(r, open(os.path.join(a.out, f"{EID}_result.json"), "w"), indent=1)
     with open(os.path.join(a.out, f"{EID}_cases.jsonl"), "w") as f:
@@ -306,6 +364,8 @@ def run(a) -> dict:
     print("BASELINE", json.dumps(r["baseline_exp016_512"]), flush=True)
     print("CHAT", json.dumps(chat), "BPB", json.dumps(r["fineweb_bpb_512"]), flush=True)
     print("ERRORS", json.dumps(r["errors_by_category"]), flush=True)
+    if "plain_decoding" in r:
+        print("PLAIN", json.dumps(r["plain_decoding"]), flush=True)
     print("VERDICT", json.dumps(r["verdict"]), flush=True)
     return r
 
@@ -324,7 +384,10 @@ def main(argv=None):
     ap.add_argument("--baseline", action="store_true", help="also score exp016_sft at 512 tokens on BFCL")
     ap.add_argument("--limit", type=int, default=0, help="cap cases per source (smoke tests only)")
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--trained-ckpt", help="EXP-025: evaluate this fine-tuned copy (read only) instead of training")
     a = ap.parse_args(argv)
+    if a.trained_ckpt and "trained" not in EXP:
+        raise SystemExit("--trained-ckpt needs a config with a registered 'trained' checkpoint")
     if (a.limit or a.window_tokens != EXP["eval"]["fineweb_window_tokens"]) and not a.smoke:
         raise SystemExit("--limit and --window-tokens are for --smoke runs only")
     run(a)
