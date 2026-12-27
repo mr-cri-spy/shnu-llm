@@ -154,7 +154,8 @@ def run_cases(model, tok, cases, device, block):
     probe = TC.probe_len(tok)
     gd = (GD.GuidedDecoder(model, tok, device, n_new, batch=16,
                            copy_values=EXP["eval"].get("call_decoding") == "guided_copy",
-                           name_mean=EXP["eval"].get("name_scoring", "sum") == "mean") if guided_on() else None)
+                           name_mean=EXP["eval"].get("name_scoring", "sum") == "mean",
+                           prefix_cache=bool(EXP["eval"].get("prefix_cache", False))) if guided_on() else None)
     done, skipped = [], {}
     t0 = time.time()
     for i, c in enumerate(cases):

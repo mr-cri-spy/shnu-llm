@@ -151,10 +151,11 @@ def _vocab(tok) -> _Vocab:
 
 class GuidedDecoder:
     def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None,
-                 copy_values: bool = False, name_mean: bool = False):
+                 copy_values: bool = False, name_mean: bool = False, prefix_cache: bool = False):
         self.model, self.tok, self.device, self.max_new, self.batch = model, tok, device, max_new, batch
         self.copy_values = copy_values  # EXP-026: string values may also be copied from the user's request
         self.name_mean = name_mean      # EXP-027: the tool name is chosen by mean, not summed, log-probability
+        self.prefix_cache = prefix_cache  # score candidates on one cached pass over their shared prefix (same scores)
         self.copy_from = ""
         self.stop_fn = stop_fn          # e.g. a server deadline: when it returns True, decoding stops (unclosed)
         self.block = model.cfg.block_size
@@ -179,6 +180,10 @@ class GuidedDecoder:
         """Sum of log-probabilities of each candidate reply's tokens (the prompt is shared). With ``tail`` (one
         token count per text), the mean log-probability of each text's last ``tail[i]`` tokens instead."""
         import torch
+        if self.prefix_cache:
+            fast = self._score_cached(prompt, texts, tail)
+            if fast is not None:
+                return fast
         out = []
         for b in range(0, len(texts), self.batch):
             full = [self._ids(prompt, t) for t in texts[b:b + self.batch]]
@@ -193,6 +198,44 @@ class GuidedDecoder:
                 start = max(1, len(s) - n_reply[r])
                 tgt = torch.tensor(s[start:], device=self.device)
                 tok_lp = lp[r, start - 1:len(s) - 1].gather(1, tgt[:, None])[:, 0]
+                if tail is None:
+                    out.append(float(tok_lp.sum()))
+                else:
+                    k = max(1, min(int(tail[b + r]), tok_lp.numel()))
+                    out.append(float(tok_lp[-k:].mean()))
+        return out
+
+    def _score_cached(self, prompt: Sequence[int], texts: Sequence[str], tail=None):
+        """``_score`` with the shared prefix run once (KV cache) and only each candidate's own tokens run per batch.
+        Returns None (caller falls back) when a sequence would not fit the context without truncation."""
+        import torch
+        full = [self._ids(prompt, t) for t in texts]
+        if not full or max(len(f) for f in full) > self.block:
+            return None
+        lcp = len(prompt)                                  # every candidate shares the prompt; replies differ after it
+        if lcp < 1 or min(len(f) for f in full) <= lcp:
+            return None
+        logits, _, past = self.model(torch.tensor([full[0][:lcp]], device=self.device), use_cache=True)
+        first_lp = torch.log_softmax(logits[0, -1].float(), -1)
+        out = []
+        for b in range(0, len(full), self.batch):
+            chunk = full[b:b + self.batch]
+            suf = [f[lcp:] for f in chunk]
+            L = max(len(x) for x in suf)
+            x = torch.full((len(suf), L), self.pad, dtype=torch.long, device=self.device)
+            for r, sq in enumerate(suf):
+                x[r, :len(sq)] = torch.tensor(sq, device=self.device)
+            pk = [(k.expand(len(suf), -1, -1, -1), v.expand(len(suf), -1, -1, -1)) for k, v in past]
+            lg = self.model(x, past_kv=pk, use_cache=True)[0].float()
+            lp = torch.log_softmax(lg, -1)
+            for r, f in enumerate(chunk):
+                n_reply = len(f) - len(prompt)
+                start = len(f) - n_reply                      # first reply position in f (>= 1 as in _score)
+                vals = []
+                for pos in range(max(1, start), len(f)):     # predict f[pos] from position pos-1
+                    src = pos - 1
+                    vals.append(first_lp[f[pos]] if src == lcp - 1 else lp[r, src - lcp, f[pos]])
+                tok_lp = torch.stack(vals) if vals else torch.zeros(0)
                 if tail is None:
                     out.append(float(tok_lp.sum()))
                 else:

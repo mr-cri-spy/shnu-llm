@@ -59,3 +59,28 @@ def test_name_mean_off_by_default(tok):
     m = _Flat(t, set())
     assert GD.GuidedDecoder(m, t, "cpu", 8).name_mean is False
     assert GD.GuidedDecoder(m, t, "cpu", 8, name_mean=True).name_mean is True
+
+
+def test_prefix_cache_gives_the_same_scores_and_calls(tok):
+    """prefix_cache runs the prompt once and only the candidates' own tokens per batch: same numbers, same call."""
+    from shnu_llm.model import ShnuLM
+    t, _ = tok
+    torch.manual_seed(0)
+    m = ShnuLM(ShnuConfig(vocab_size=t.get_vocab_size(), n_layers=2, n_heads=2, d_model=32, block_size=512)).eval()
+    tools = [{"name": "get_weather", "parameters": {"type": "object", "properties": {
+        "city": {"type": "string"}, "unit": {"type": "string", "enum": ["c", "f"]}, "days": {"type": "integer"}},
+        "required": ["city"]}}, {"name": "find_hotel", "parameters": {"type": "object", "properties": {}}}]
+    p = _prompt(t, tools)
+    texts = [GD.NAME_HEAD + "get_weather\"", GD.NAME_HEAD + "find_hotel\"", GD.NAME_HEAD + "x\"", "ab cd"]
+    slow = GD.GuidedDecoder(m, t, "cpu", 40, batch=3)
+    fast = GD.GuidedDecoder(m, t, "cpu", 40, batch=3, prefix_cache=True)
+    with torch.no_grad():
+        a, b = slow._score(p, texts), fast._score(p, texts)
+        assert all(abs(x - y) < 1e-3 for x, y in zip(a, b)), (a, b)
+        tail = [1, 2, 3, 1]
+        a, b = slow._score(p, texts, tail=tail), fast._score(p, texts, tail=tail)
+        assert all(abs(x - y) < 1e-4 for x, y in zip(a, b)), (a, b)
+        u = "weather in Mysore for 3 days"
+        assert slow.call(p, tools, copy_from=u) == fast.call(p, tools, copy_from=u)
+        slow.copy_values = fast.copy_values = True
+        assert slow.call(p, tools, copy_from=u) == fast.call(p, tools, copy_from=u)
