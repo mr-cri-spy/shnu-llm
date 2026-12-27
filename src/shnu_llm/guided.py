@@ -261,10 +261,18 @@ class GuidedDecoder:
         ids = self._ids(prompt, text)
         n_reply = len(ids) - len(prompt)
         gen: List[int] = []
+        past = None                                   # prefix_cache: the context is run once, then one token a step
+        use_cache = self.prefix_cache and len(ids) + self.max_new - n_reply <= self.block
         while n_reply + len(gen) < self.max_new:
             if self._stopped():
                 return None
-            lg = self._logits_last(ids + gen)
+            if use_cache:
+                import torch
+                step = ids if past is None else gen[-1:]
+                out = self.model(torch.tensor([step], device=self.device), past_kv=past, use_cache=True)
+                lg, past = out[0][0, -1].float(), out[2]
+            else:
+                lg = self._logits_last(ids + gen)
             if allow is not None:
                 keep = list(allow) + (list(stop_ids) if gen and stop_ids else [])
                 mask = lg.new_full(lg.shape, float("-inf"))
