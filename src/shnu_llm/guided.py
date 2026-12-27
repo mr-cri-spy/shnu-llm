@@ -30,6 +30,23 @@ _NUM_CHARS = set("0123456789-+.eE")
 _INT_CHARS = set("0123456789-")
 _NUM_RE = re.compile(r"-?(0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?")
 _INT_RE = re.compile(r"-?(0|[1-9]\d*)")
+_EDGE = " \t\n.,;:!?\"'()[]{}<>"
+
+
+def copy_spans(text: str, max_words: int = 8, limit: int = 400) -> List[str]:
+    """Contiguous word spans of ``text`` (1..max_words words, punctuation trimmed at both ends), in order of
+    first appearance, without duplicates; at most ``limit`` (EXP-026 copy candidates for string values)."""
+    words = (text or "").split()
+    out, seen = [], set()
+    for n in range(1, max_words + 1):
+        for i in range(len(words) - n + 1):
+            span = " ".join(words[i:i + n]).strip(_EDGE)
+            if span and span not in seen:
+                seen.add(span)
+                out.append(span)
+                if len(out) >= limit:
+                    return out
+    return out
 
 
 def _esc(s: str) -> str:
@@ -133,8 +150,11 @@ def _vocab(tok) -> _Vocab:
 
 
 class GuidedDecoder:
-    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None):
+    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None,
+                 copy_values: bool = False):
         self.model, self.tok, self.device, self.max_new, self.batch = model, tok, device, max_new, batch
+        self.copy_values = copy_values  # EXP-026: string values may also be copied from the user's request
+        self.copy_from = ""
         self.stop_fn = stop_fn          # e.g. a server deadline: when it returns True, decoding stops (unclosed)
         self.block = model.cfg.block_size
         self.pad = tok.token_to_id("<pad>") or 0
@@ -222,7 +242,17 @@ class GuidedDecoder:
             return got if ok else None
         if t == "string":
             rest = self._free_string(prompt, text + ' "')
-            return None if rest is None else ' "' + rest
+            free = None if rest is None else ' "' + rest
+            if not (self.copy_values and self.copy_from):
+                return free
+            # EXP-026: the free value competes with spans copied from the request; the model's own
+            # probability of the whole value (closing quote included) picks one
+            opts = [free] if free is not None else []
+            for sp in copy_spans(self.copy_from):
+                o = " " + json.dumps(sp, ensure_ascii=False)
+                if o not in opts and not self._over(prompt, text + o):
+                    opts.append(o)
+            return self._choose(prompt, text, opts) if opts else None
         return self._free(prompt, text)
 
     def _free_string(self, prompt, text: str) -> Optional[str]:
@@ -240,7 +270,9 @@ class GuidedDecoder:
                 return ('"' + self.tok.decode(gen))[1:e]
         return None
 
-    def call(self, prompt: Sequence[int], tools: Sequence[Dict]) -> str:
+    def call(self, prompt: Sequence[int], tools: Sequence[Dict], copy_from: str = "") -> str:
+        """The call as text. ``copy_from`` (the user's request) is used only when ``copy_values`` is on."""
+        self.copy_from = copy_from or ""
         names = [t["name"] for t in tools if isinstance(t, dict) and isinstance(t.get("name"), str) and t["name"]]
         if not names:
             return ""

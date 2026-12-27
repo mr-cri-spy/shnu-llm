@@ -137,8 +137,13 @@ def judge(case: dict, text: str) -> bool:
 
 
 def guided_on() -> bool:
-    """EXP-025: calls decoded against the listed schemas (shnu_llm.guided); older configs decode freely."""
-    return EXP["eval"].get("call_decoding") == "guided"
+    """EXP-025: calls decoded against the listed schemas (shnu_llm.guided); older configs decode freely.
+    EXP-026 ("guided_copy"): the same, and string values may also be copied from the user's request."""
+    return EXP["eval"].get("call_decoding") in ("guided", "guided_copy")
+
+
+def last_user(messages) -> str:
+    return next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
 
 
 @torch.no_grad()
@@ -147,7 +152,8 @@ def run_cases(model, tok, cases, device, block):
     n_new = EXP["eval"]["tool_max_new_tokens"]
     bos = tok.token_to_id("<bos>")
     probe = TC.probe_len(tok)
-    gd = GD.GuidedDecoder(model, tok, device, n_new) if guided_on() else None
+    gd = (GD.GuidedDecoder(model, tok, device, n_new, batch=16,
+                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy") if guided_on() else None)
     done, skipped = [], {}
     for c in cases:
         prompt = [bos] + tok.encode(render_prompt(c["messages"])).ids
@@ -158,7 +164,7 @@ def run_cases(model, tok, cases, device, block):
         text = plain = tok.decode(out)
         tools = TC.tools_from_system(c["messages"][0]["content"]) if c["messages"][0]["role"] == "system" else None
         if gd is not None and TC.is_call(plain) and tools:
-            text = gd.call(prompt, tools)
+            text = gd.call(prompt, tools, copy_from=last_user(c["messages"]))
             out = tok.encode(text).ids
         call = TC.is_call(text)
         probs = GK.score_reply(model, prompt, out, GK.decision_span(out, call, probe), device)
