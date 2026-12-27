@@ -153,7 +153,8 @@ def run_cases(model, tok, cases, device, block):
     bos = tok.token_to_id("<bos>")
     probe = TC.probe_len(tok)
     gd = (GD.GuidedDecoder(model, tok, device, n_new, batch=16,
-                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy") if guided_on() else None)
+                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy",
+                           name_mean=EXP["eval"].get("name_scoring", "sum") == "mean") if guided_on() else None)
     done, skipped = [], {}
     for c in cases:
         prompt = [bos] + tok.encode(render_prompt(c["messages"])).ids
