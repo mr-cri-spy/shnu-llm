@@ -305,3 +305,82 @@ def leaks(conv: Dict, names: Set[str], questions: Set[str]) -> bool:
             if norm_name(str(t.get("name", ""))) in names:
                 return True
     return any(m["role"] == "user" and " ".join(m["content"].lower().split()) in questions for m in msgs)
+
+
+# ---------------------------------------------------------------- APIGen (EXP-028)
+def _apigen_type(t) -> str:
+    """xLAM's Python-style type strings ("str, optional", "List[int]", "Dict[str, Any]") -> JSON-schema names."""
+    base = str(t or "").split(",")[0].strip().lower()
+    base = base.split("[")[0].strip()
+    if base in ("list", "tuple", "set", "array", "sequence"):
+        return "array"
+    if base in ("dict", "object", "mapping"):
+        return "object"
+    return _TYPE_MAP.get(base, {"string": "string", "integer": "integer", "number": "number",
+                                "boolean": "boolean"}.get(base, "string"))
+
+
+def apigen_tools(raw: str) -> Optional[List[Dict]]:
+    """argilla/apigen-function-calling ``tools`` (a JSON string) -> SHNU tools. Two shapes: xLAM's flat
+    ``{"name", "description", "parameters": {p: {"description", "type", "default"}}}`` (a parameter is
+    required unless its type says "optional"), and OpenAI-style ``{"type": "function", "function": {...}}``
+    with a JSON-schema ``parameters`` (distilabel rows)."""
+    try:
+        items = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return None
+    if not isinstance(items, list) or not items:
+        return None
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            return None
+        if isinstance(it.get("function"), dict):
+            t = normalize_tool(it["function"])
+        else:
+            params = it.get("parameters") if isinstance(it.get("parameters"), dict) else {}
+            if params.get("type") == "object" and isinstance(params.get("properties"), dict):
+                t = normalize_tool(it)
+            else:
+                props, req = {}, []
+                for p, spec in params.items():
+                    spec = spec if isinstance(spec, dict) else {}
+                    props[p] = {"type": _apigen_type(spec.get("type")), "description": spec.get("description") or ""}
+                    if "optional" not in str(spec.get("type", "")).lower():
+                        req.append(p)
+                t = normalize_tool({"name": it.get("name"), "description": it.get("description"),
+                                    "parameters": {"type": "object", "properties": props, "required": req}})
+        if t is None:
+            return None
+        out.append(t)
+    if len({t["name"] for t in out}) != len(out):
+        return None
+    return out
+
+
+def apigen_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
+    """(messages, status) for one APIGen row: system (listed tools), user (query), assistant (the call).
+    Only single-call answers to a listed tool are kept; status names the drop reason otherwise."""
+    tools = apigen_tools(row.get("tools"))
+    if not tools:
+        return None, "no_tools"
+    query = (row.get("query") or "").strip()
+    if not query:
+        return None, "empty"
+    if not is_english(query):
+        return None, "not_english"
+    ans = (row.get("answers") or "").strip()
+    if not ans.startswith("["):
+        return None, "not_a_call"
+    try:
+        calls = json.loads(ans)
+    except ValueError:
+        return None, "unparsed"
+    if not isinstance(calls, list) or len(calls) != 1:
+        return None, "multi_call" if isinstance(calls, list) and calls else "unparsed"
+    c = calls[0]
+    if not isinstance(c, dict) or c.get("name") not in {t["name"] for t in tools} \
+            or not isinstance(c.get("arguments", {}), dict):
+        return None, "unknown_tool"
+    return ([{"role": "system", "content": TC.system_prompt(tools)}, {"role": "user", "content": query},
+             {"role": "assistant", "content": TC.format_call(c["name"], c.get("arguments") or {})}], "ok")

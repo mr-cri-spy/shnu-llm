@@ -31,7 +31,8 @@ DETAIL = "toolace_max_unparsed_first_rate" in EXP["data"]
 TOOLACE = ("Team-ACE/ToolACE", "data.json", "apache-2.0")
 BFCL_FILES = ("BFCL_v4_simple_python.json", "BFCL_v4_multiple.json", "BFCL_v4_irrelevance.json")
 SOURCES = ("oasst1", "dolly", "glaive", "toolace", "glaive_handoff", "toolace_handoff",
-           "glaive_distract", "toolace_distract")
+           "glaive_distract", "toolace_distract", "apigen")
+APIGEN = EXP["data"].get("apigen")    # EXP-028: APIGen single-call rows added to train (none to val)
 
 
 def bfcl_rows(d: str):
@@ -110,6 +111,7 @@ def main(argv=None) -> int:
     ap.add_argument("--val-cap", type=int, default=EXP["data"]["augmentation"]["val_cap_each"])
     ap.add_argument("--local-toolace", help="tests only: a local ToolACE data.json instead of the Hub")
     ap.add_argument("--skip-exp016-sources", action="store_true", help="tests only: no oasst1/dolly/glaive")
+    ap.add_argument("--local-apigen", help="tests only: a local APIGen parquet or jsonl instead of the Hub")
     a = ap.parse_args(argv)
     from shnu_llm.tokenizer import load_tokenizer
     os.makedirs(a.out, exist_ok=True)
@@ -159,6 +161,28 @@ def main(argv=None) -> int:
         json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
         print(f"{msg}: stop", flush=True)
         return 4
+    # EXP-028: APIGen (train only; the held-out test stays glaive + ToolACE as in EXP-023)
+    if APIGEN:
+        if a.local_apigen:
+            path, meta = a.local_apigen, {"repo": "local", "file": a.local_apigen}
+        else:
+            path, meta = fetch_hub(APIGEN["repo"], APIGEN["file"], a.out)
+        if path.endswith(".jsonl"):
+            rows = [json.loads(l) for l in open(path) if l.strip()]
+        else:
+            import pyarrow.parquet as pq
+            rows = pq.read_table(path, columns=["query", "answers", "tools"]).to_pylist()
+        conv, status = [], {}
+        for i, r in enumerate(rows):
+            m, st = H.apigen_conversation(r)
+            status[st] = status.get(st, 0) + 1
+            if m is not None:
+                conv.append((f"apigen-{i}", m))
+        conv.sort(key=lambda x: hkey(x[0]))
+        conv = conv[:APIGEN["candidates"]]          # hash order; enough to survive the fit and leakage filters
+        k, st = keep(tok, conv, "apigen", a.block_size)
+        split["train"] += k
+        stats["sources"]["apigen"] = {**st, "status": status, **meta, "license": APIGEN["license"]}
     # BFCL leakage filter (train only; val stays the in-distribution test)
     bf = bfcl_rows(a.bfcl)
     names, questions = H.leak_names(bf), H.leak_questions(bf)
@@ -170,6 +194,17 @@ def main(argv=None) -> int:
     if left:
         print(f"{left} leaking train rows survived the filter: stop", flush=True)
         return 5
+    if APIGEN:
+        ag = sorted((c for c in split["train"] if c["source"] == "apigen"), key=lambda c: hkey(c["id"]))
+        keep_ids = {c["id"] for c in ag[:APIGEN["train"]]}
+        split["train"] = [c for c in split["train"] if c["source"] != "apigen" or c["id"] in keep_ids]
+        stats["sources"]["apigen"]["train_after_leakage"] = len(ag)
+        stats["sources"]["apigen"]["train_used"] = len(keep_ids)
+        print(f"APIGen train rows {len(keep_ids)} (wanted {APIGEN['train']}, after leakage {len(ag)})", flush=True)
+        if len(keep_ids) < APIGEN["train"]:
+            json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
+            print("too few APIGen rows: stop", flush=True)
+            return 6
     # augmentation
     tool_train = [c for c in split["train"] if c["source"] in ("glaive", "toolace")]
     pool = H.tool_pool(tool_train, banned=names)
