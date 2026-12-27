@@ -31,7 +31,7 @@ DETAIL = "toolace_max_unparsed_first_rate" in EXP["data"]
 TOOLACE = ("Team-ACE/ToolACE", "data.json", "apache-2.0")
 BFCL_FILES = ("BFCL_v4_simple_python.json", "BFCL_v4_multiple.json", "BFCL_v4_irrelevance.json")
 SOURCES = ("oasst1", "dolly", "glaive", "toolace", "glaive_handoff", "toolace_handoff",
-           "glaive_distract", "toolace_distract", "apigen")
+           "glaive_distract", "toolace_distract", "apigen", "apigen_handoff")
 APIGEN = EXP["data"].get("apigen")    # EXP-028: APIGen single-call rows added to train (none to val)
 
 
@@ -211,6 +211,16 @@ def main(argv=None) -> int:
     aug, st = augment(tok, tool_train, pool, a.handoff_train, a.distract_train, a.block_size)
     split["train"] += aug
     stats["augment_train"] = {**st, "pool_tools": len(pool)}
+    if APIGEN and APIGEN.get("handoff_train"):    # EXP-029: hand-off contrast for the APIGen calls (same rows)
+        ag_train = [c for c in split["train"] if c["source"] == "apigen"]
+        aug_a, st_a = augment(tok, ag_train, pool, APIGEN["handoff_train"], 0, a.block_size)
+        split["train"] += aug_a
+        stats["augment_train_apigen"] = st_a
+        print(f"APIGen hand-off rows {st_a.get('handoff', 0)} (wanted {APIGEN['handoff_train']})", flush=True)
+        if st_a.get("handoff", 0) < APIGEN["handoff_train"]:
+            json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
+            print("too few APIGen hand-off rows: stop", flush=True)
+            return 7
     tool_val = [c for c in split["val"] if c["source"] in ("glaive", "toolace")]
     aug_v, st_v = augment(tok, tool_val, pool, a.val_cap, a.val_cap, a.block_size)
     split["val"] += aug_v
