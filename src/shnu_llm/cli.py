@@ -20,9 +20,26 @@ def _load_cfg(path: str):
     return ShnuConfig(**json.load(open(path)))
 
 
+def _fetch_hf_export(repo_id: str, revision=None) -> str:
+    """Download a scripts/export_hf.py folder from the Hugging Face Hub (private repos read HF_TOKEN)
+    and return its local path. Only the export files are fetched; load_export then checks every
+    file against export_manifest.json, so a tampered download is refused."""
+    try:
+        from huggingface_hub import snapshot_download
+    except ImportError:
+        raise SystemExit("shnu: --hf-repo needs huggingface_hub (pip install huggingface_hub)")
+    from .inference import EXPORT_FILES
+    return snapshot_download(repo_id, revision=revision, repo_type="model",
+                             allow_patterns=list(EXPORT_FILES) + ["export_manifest.json"])
+
+
 def _bundle(args):
     from .inference import BundleError, load_bundle, verify_bundle
     from .tokenizer import load_tokenizer
+    if getattr(args, "hf_repo", None):
+        if getattr(args, "export", None):
+            raise SystemExit("shnu: use --export or --hf-repo, not both")
+        args.export = _fetch_hf_export(args.hf_repo, args.hf_revision)
     if getattr(args, "export", None):
         from .inference import load_export
         try:
@@ -59,6 +76,8 @@ def cmd_info(args) -> int:
             raise SystemExit(f"shnu: bundle verification failed: {e}")
         info["bundle"] = {"verified": True, "files": [
             {k: e.get(k) for k in ("arcname", "size_bytes", "sha256", "step")} for e in man["files"]]}
+    if getattr(args, "hf_repo", None) and not getattr(args, "export", None):
+        args.export = _fetch_hf_export(args.hf_repo, args.hf_revision)
     if getattr(args, "export", None):
         from .inference import BundleError, verify_export
         try:
@@ -154,6 +173,9 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--config", default="configs/v0.2.json")
         sp.add_argument("--bundle", required=False, help="verified run-bundle directory (MANIFEST.json)")
         sp.add_argument("--export", default=None, help="safetensors export folder from scripts/export_hf.py (pickle-free; export_manifest.json verified)")
+        sp.add_argument("--hf-repo", default=None, help="Hugging Face model repo holding a scripts/export_hf.py "
+                        "folder, e.g. Kirancrispy/shnu-gpt (private repos read HF_TOKEN); loaded like --export")
+        sp.add_argument("--hf-revision", default=None, help="pin a commit sha or tag of --hf-repo (recommended)")
         sp.add_argument("--manifest-sha256", default=None, help="pin MANIFEST.json hash (authenticity)")
         sp.add_argument("--checkpoint", default=None, help="checkpoint arcname, default highest step")
 

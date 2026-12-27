@@ -57,3 +57,28 @@ def test_chat_validation(chat_srv):
     assert call(port, "/chat", {"messages": [{"role": "user", "content": "hi"}],
                                 "repetition_penalty": 3})[0] == 422
     assert call(port, "/chat", {"messages": [{"role": "user", "content": "x" * 2100}]})[0] == 413
+
+
+def test_chat_guided_call_is_valid_for_listed_tool(bundle, monkeypatch):
+    """EXP-025 in /chat: once the reply opens a call, the call is decoded against the listed schema."""
+    d, cfg, _ = bundle
+    model, tok, _ = load_bundle(d, cfg)
+    s = make_server(model, tok, port=0, limits=Limits(max_input_chars=2000, max_input_tokens=400,
+                                                      max_new_tokens_cap=200, timeout_s=30), model_label="g")
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        opened = tok.encode(TC.OPEN).ids
+        monkeypatch.setattr(TC, "routed_generate", lambda *a, **k: list(opened))
+        port = s.server_address[1]
+        msgs = [{"role": "user", "content": "the quick brown fox"}]
+        tools = [{"name": "jump", "parameters": {"type": "object", "properties": {}}}]
+        code, j = call(port, "/chat", {"messages": msgs, "tools": tools, "max_new_tokens": 200})
+        assert code == 200 and j["tool_call"] == {"name": "jump", "arguments": {}}, j
+        assert j["message"]["content"] == TC.format_call("jump", {})
+        code, j = call(port, "/chat", {"messages": msgs, "tools": tools, "max_new_tokens": 200,
+                                       "guided_calls": False})
+        assert code == 200 and j["tool_call"] is None and j["message"]["content"] == TC.OPEN
+        assert call(port, "/chat", {"messages": msgs, "guided_calls": "yes"})[0] == 422
+    finally:
+        s.shutdown()
+        s.server_close()
