@@ -156,7 +156,10 @@ def run_cases(model, tok, cases, device, block):
                            copy_values=EXP["eval"].get("call_decoding") == "guided_copy",
                            name_mean=EXP["eval"].get("name_scoring", "sum") == "mean") if guided_on() else None)
     done, skipped = [], {}
-    for c in cases:
+    t0 = time.time()
+    for i, c in enumerate(cases):
+        if i and i % 200 == 0:  # progress only; the results are printed at the end
+            print(f"cases {i}/{len(cases)} {time.time() - t0:.0f}s", flush=True)
         prompt = [bos] + tok.encode(render_prompt(c["messages"])).ids
         if len(prompt) + n_new > block:
             skipped[c["category"]] = skipped.get(c["category"], 0) + 1
