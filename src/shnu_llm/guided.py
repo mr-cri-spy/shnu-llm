@@ -151,9 +151,10 @@ def _vocab(tok) -> _Vocab:
 
 class GuidedDecoder:
     def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None,
-                 copy_values: bool = False):
+                 copy_values: bool = False, name_mean: bool = False):
         self.model, self.tok, self.device, self.max_new, self.batch = model, tok, device, max_new, batch
         self.copy_values = copy_values  # EXP-026: string values may also be copied from the user's request
+        self.name_mean = name_mean      # EXP-027: the tool name is chosen by mean, not summed, log-probability
         self.copy_from = ""
         self.stop_fn = stop_fn          # e.g. a server deadline: when it returns True, decoding stops (unclosed)
         self.block = model.cfg.block_size
@@ -174,8 +175,9 @@ class GuidedDecoder:
         x = torch.tensor([ids[-self.block:]], device=self.device)
         return self.model(x)[0][0, -1].float()
 
-    def _score(self, prompt: Sequence[int], texts: Sequence[str]) -> List[float]:
-        """Sum of log-probabilities of each candidate reply's tokens (the prompt is shared)."""
+    def _score(self, prompt: Sequence[int], texts: Sequence[str], tail=None) -> List[float]:
+        """Sum of log-probabilities of each candidate reply's tokens (the prompt is shared). With ``tail`` (one
+        token count per text), the mean log-probability of each text's last ``tail[i]`` tokens instead."""
         import torch
         out = []
         for b in range(0, len(texts), self.batch):
@@ -190,13 +192,24 @@ class GuidedDecoder:
             for r, s in enumerate(seqs):
                 start = max(1, len(s) - n_reply[r])
                 tgt = torch.tensor(s[start:], device=self.device)
-                out.append(float(lp[r, start - 1:len(s) - 1].gather(1, tgt[:, None]).sum()))
+                tok_lp = lp[r, start - 1:len(s) - 1].gather(1, tgt[:, None])[:, 0]
+                if tail is None:
+                    out.append(float(tok_lp.sum()))
+                else:
+                    k = max(1, min(int(tail[b + r]), tok_lp.numel()))
+                    out.append(float(tok_lp[-k:].mean()))
         return out
 
-    def _choose(self, prompt, text: str, options: Sequence[str]) -> str:
+    def _choose(self, prompt, text: str, options: Sequence[str], mean: bool = False) -> str:
+        """The option the model scores highest after ``text``: summed log-probability, or with ``mean`` the mean
+        over the option's own tokens (EXP-027: removes the preference for short options)."""
         if len(options) == 1:
             return options[0]
-        sc = self._score(prompt, [text + o for o in options])
+        tail = None
+        if mean:
+            base = len(self.tok.encode(text).ids)
+            tail = [max(1, len(self.tok.encode(text + o).ids) - base) for o in options]
+        sc = self._score(prompt, [text + o for o in options], tail=tail)
         return options[max(range(len(options)), key=lambda i: sc[i])]
 
     def _free(self, prompt, text: str, allow=None, stop_ids=None):
@@ -277,7 +290,7 @@ class GuidedDecoder:
         if not names:
             return ""
         text = NAME_HEAD
-        name = self._choose(prompt, text, [_esc(n) + '"' for n in names])[:-1]
+        name = self._choose(prompt, text, [_esc(n) + '"' for n in names], mean=self.name_mean)[:-1]
         tool = tools[[_esc(n) for n in names].index(name)]
         sch = schema_of(tool)
         props, req = sch["properties"], sch["required"]
