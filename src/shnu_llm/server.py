@@ -15,7 +15,8 @@
                      With tools and guided_calls (EXP-025), a reply that opens a call is decoded again
                      against the listed schemas (shnu_llm.guided): the name comes from the list, keys
                      from the tool's parameters (required ones first), values by declared type, so a
-                     call that closes is valid JSON for a listed tool.
+                     call that closes is valid JSON for a listed tool. A string value may also be copied
+                     from the last user message (EXP-026); the prompt is scored once (prefix cache).
 
 Safety limits (all configurable, all enforced before generation starts):
   * request body <= max_body_bytes (413), prompt <= max_input_chars (413) and
@@ -188,8 +189,11 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                     from .guided import GuidedDecoder
                     dev = next(model.parameters()).device
                     with torch.no_grad():
-                        reply = GuidedDecoder(model, tokenizer, str(dev), new,
-                                              stop_fn=lambda: time.monotonic() > deadline).call(ids, tools)
+                        last_user = next((m["content"] for m in reversed(msgs) if m["role"] == "user"), "")
+                        reply = GuidedDecoder(model, tokenizer, str(dev), new, copy_values=True,
+                                              prefix_cache=True,
+                                              stop_fn=lambda: time.monotonic() > deadline).call(
+                                                  ids, tools, copy_from=last_user)
                     out = tokenizer.encode(reply).ids
                     if time.monotonic() > deadline:
                         return self._send(504, {"error": f"generation exceeded {lim.timeout_s}s"})

@@ -79,6 +79,12 @@ def test_chat_guided_call_is_valid_for_listed_tool(bundle, monkeypatch):
                                        "guided_calls": False})
         assert code == 200 and j["tool_call"] is None and j["message"]["content"] == TC.OPEN
         assert call(port, "/chat", {"messages": msgs, "guided_calls": "yes"})[0] == 422
+        # EXP-026: a string argument closes, as the free value or a span copied from the user's message
+        tools = [{"name": "jump", "parameters": {"type": "object", "properties": {"over": {"type": "string"}},
+                                                 "required": ["over"]}}]
+        code, j = call(port, "/chat", {"messages": msgs, "tools": tools, "max_new_tokens": 200})
+        assert code == 200 and j["tool_call"] is not None and j["tool_call"]["name"] == "jump", j
+        assert isinstance(j["tool_call"]["arguments"]["over"], str)
     finally:
         s.shutdown()
         s.server_close()
