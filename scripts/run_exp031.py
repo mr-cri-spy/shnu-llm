@@ -140,31 +140,37 @@ def verdict(r: dict) -> dict:
     return v
 
 
-def run(a) -> dict:
-    repo = EXP["model"]["repo"]
+def cases(a):
+    """BFCL cases, held-out cases and chat prompts, as EXP-030 built them."""
     bfcl, bfcl_ok = bfcl_cases(a.bfcl, a.smoke)
     val = load_jsonl(os.path.join(a.sft, "val.jsonl"))
     held = R22.held_out_cases(val)
     chat_val = [c for c in val if c["source"] in ("oasst1", "dolly")][:EXP["eval"]["chat_cases"]]
     if a.limit:
         bfcl, held, chat_val = bfcl[:a.limit], held[:a.limit], chat_val[:a.limit]
-    tok, model, rev = load_model(a.model or repo, a.device, a.smoke)
+    return bfcl, bfcl_ok, held, chat_val
+
+
+def evaluate(model, tok, info: dict, a, eid: str = "exp031", extra: dict = None) -> dict:
+    """The gate eval of a loaded model; writes <out>/<eid>_result.json and <eid>_cases.jsonl."""
+    bfcl, bfcl_ok, held, chat_val = cases(a)
     os.makedirs(a.out, exist_ok=True)
     t1 = time.time()
     bf_rows, bf_skip = run_cases(model, tok, bfcl, a)
     ho_rows, ho_skip = run_cases(model, tok, held, a)
     chat, chat_samples = chat_repetition(model, tok, chat_val, a)
-    r = {"experiment": EXP["experiment"]["id"], "config": "configs/exp031.json",
-         "model": {"repo": a.model or repo, "revision": rev, "license": EXP["model"]["license"]},
+    rev = info.get("revision")
+    r = {"experiment": EXP["experiment"]["id"], "config": f"configs/{eid}.json", "model": info,
          "integrity": {"bfcl_files_ok": bfcl_ok, "model_revision": rev or (a.smoke and "smoke"),
                        "cases_scored": len(bf_rows) + len(ho_rows), "eval_wall_s": round(time.time() - t1, 1)},
          "bfcl": {"by_category": R22.summary(bf_rows, bf_skip), "call_precision": R22.call_precision(bf_rows)},
          "held_out": {"by_category": R22.summary(ho_rows, ho_skip), "distract_by_tools": R22.distract_by_len(ho_rows)},
          "errors_by_category": {"bfcl": R22.error_counts(bf_rows), "held_out": R22.error_counts(ho_rows)},
          "chat": chat, "samples": {"chat": chat_samples}}
+    r.update(extra or {})
     r["verdict"] = verdict(r)
-    json.dump(r, open(os.path.join(a.out, "exp031_result.json"), "w"), indent=1)
-    with open(os.path.join(a.out, "exp031_cases.jsonl"), "w") as f:
+    json.dump(r, open(os.path.join(a.out, f"{eid}_result.json"), "w"), indent=1)
+    with open(os.path.join(a.out, f"{eid}_cases.jsonl"), "w") as f:
         for row in bf_rows + ho_rows:
             f.write(json.dumps(row) + "\n")
     print("MODEL", json.dumps(r["model"]), flush=True)
@@ -174,6 +180,12 @@ def run(a) -> dict:
     print("ERRORS", json.dumps(r["errors_by_category"]), flush=True)
     print("VERDICT", json.dumps(r["verdict"]), flush=True)
     return r
+
+
+def run(a) -> dict:
+    repo = a.model or EXP["model"]["repo"]
+    tok, model, rev = load_model(repo, a.device, a.smoke)
+    return evaluate(model, tok, {"repo": repo, "revision": rev, "license": EXP["model"]["license"]}, a)
 
 
 def main(argv=None):

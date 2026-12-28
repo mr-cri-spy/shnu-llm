@@ -90,3 +90,34 @@ def from_reply(text: str) -> str:
     if not blocks:                        # opened but never closed within the token budget
         return TC.OPEN + t.split(TC.OPEN, 1)[1]
     return TC.OPEN + " " + t              # several calls or text around one: a call the judge rejects
+
+
+def train_example(tok, messages: Sequence[Dict], max_len: int) -> Optional[Dict]:
+    """{"inp", "lab"} for one SHNU training conversation in the open model's chat template: every assistant
+    turn (its text, or its call rendered by the template, through the end-of-turn token) is a target, the rest
+    is context (-100). Segments are tokenised one by one at the template's turn boundaries, so a target starts
+    exactly where generation starts at inference. None if the template is not prefix-stable or the
+    conversation is longer than ``max_len``."""
+    chat, tools = to_chat(messages)
+    ids: List[int] = []
+    lab: List[int] = []
+    done = ""
+    for k, m in enumerate(chat):
+        if m["role"] != "assistant":
+            continue
+        prefix = tok.apply_chat_template(chat[:k], tools=tools, tokenize=False, add_generation_prompt=True)
+        upto = tok.apply_chat_template(chat[:k + 1], tools=tools, tokenize=False)
+        if not prefix.startswith(done) or not upto.startswith(prefix):
+            return None
+        ctx = tok(prefix[len(done):], add_special_tokens=False)["input_ids"]
+        tgt = tok(upto[len(prefix):], add_special_tokens=False)["input_ids"]
+        ids += ctx + tgt
+        lab += [-100] * len(ctx) + tgt
+        done = upto
+    if not tgt_any(lab) or len(ids) > max_len:
+        return None
+    return {"inp": ids, "lab": lab}
+
+
+def tgt_any(lab: Sequence[int]) -> bool:
+    return any(t != -100 for t in lab)

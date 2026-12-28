@@ -45,3 +45,26 @@ def test_from_reply_formats():
     assert TC.is_call(r) and TC.CLOSE not in r
     bad = '<tool_call>\n{"name": "get_weather", "arguments": {"city": "Mysore"}, "x": 1}\n</tool_call>'
     assert TC.parse_call(OM.from_reply(bad)) is None and TC.is_call(OM.from_reply(bad))
+
+
+class _Tok:
+    """A stand-in tokenizer: one id per character, a template with turn markers."""
+    def apply_chat_template(self, chat, tools=None, tokenize=False, add_generation_prompt=False):
+        s = ("T" if tools else "") + "".join(f"<{m['role']}>{m.get('content','')}{'C' if m.get('tool_calls') else ''}|"
+                                             for m in chat)
+        return s + ("<assistant>" if add_generation_prompt else "")
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [ord(c) for c in text]}
+
+
+def test_train_example_masks_all_but_assistant_turns():
+    msgs = [{"role": "system", "content": TC.system_prompt(TOOLS)}, {"role": "user", "content": "w?"},
+            {"role": "assistant", "content": TC.format_call("get_weather", {"city": "M"})},
+            {"role": "tool", "content": "30"}, {"role": "assistant", "content": "hot"}]
+    ex = OM.train_example(_Tok(), msgs, 10_000)
+    text = "".join(chr(i) for i in ex["inp"])
+    tgt = "".join(chr(i) for i, l in zip(ex["inp"], ex["lab"]) if l != -100)
+    assert tgt == "C|hot|" and text.endswith("<assistant>hot|")
+    assert OM.train_example(_Tok(), msgs, 10) is None
+    assert OM.train_example(_Tok(), msgs[:2], 10_000) is None          # no assistant turn: nothing to learn
