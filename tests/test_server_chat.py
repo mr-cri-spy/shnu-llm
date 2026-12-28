@@ -88,3 +88,65 @@ def test_chat_guided_call_is_valid_for_listed_tool(bundle, monkeypatch):
     finally:
         s.shutdown()
         s.server_close()
+
+
+class _FakeCaller:
+    """A stand-in tool-call model: returns a fixed SHNU-format reply and records what it saw."""
+    label = "fake-caller"
+
+    def __init__(self, reply):
+        self.reply, self.seen = reply, None
+
+    def prompt_len(self, messages):
+        return 10
+
+    def decide(self, messages, stop_fn=None):
+        self.seen = messages
+        return self.reply
+
+
+def _router_srv(bundle, caller):
+    d, cfg, _ = bundle
+    model, tok, _ = load_bundle(d, cfg)
+    s = make_server(model, tok, port=0, limits=Limits(max_input_chars=2000, max_input_tokens=400,
+                                                      max_new_tokens_cap=16, max_body_bytes=4096, timeout_s=10),
+                    model_label="smoke chat", tool_caller=caller)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s, model, tok
+
+
+def test_router_returns_tool_model_call_and_handoff(bundle):
+    tools = [{"name": "get_weather", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}}}]
+    msgs = [{"role": "user", "content": "weather in Mysore"}]
+    for reply, want_call, want_ho in ((TC.format_call("get_weather", {"city": "Mysore"}), True, False),
+                                      (TC.HANDOFF, False, True)):
+        c = _FakeCaller(reply)
+        s, *_ = _router_srv(bundle, c)
+        try:
+            code, j = call(s.server_address[1], "/chat", {"messages": msgs, "tools": tools, "max_new_tokens": 8})
+        finally:
+            s.shutdown()
+            s.server_close()
+        assert code == 200 and j["route"] == "tool_caller" and j["handoff"] is want_ho
+        assert (j["tool_call"] == {"name": "get_weather", "arguments": {"city": "Mysore"}}) is want_call
+        assert TC.tools_from_system(c.seen[0]["content"]) == tools       # it saw the tool list
+
+
+def test_router_drops_tool_model_words_and_shnu_answers(bundle):
+    c = _FakeCaller("I am a different model, here is my answer.")
+    s, model, tok = _router_srv(bundle, c)
+    msgs = [{"role": "user", "content": "the quick brown fox"}]
+    try:
+        code, j = call(s.server_address[1], "/chat", {"messages": msgs, "tools": [{"name": "jump"}],
+                                                      "max_new_tokens": 8})
+        code2, j2 = call(s.server_address[1], "/chat", {"messages": msgs, "max_new_tokens": 8})
+    finally:
+        s.shutdown()
+        s.server_close()
+    assert code == 200 and j["route"] == "shnu" and "different model" not in j["message"]["content"]
+    ids = [tok.token_to_id("<bos>")] + tok.encode(render_prompt(msgs)).ids          # no tool list
+    eos = tok.token_to_id("<eos>")
+    ref = TC.routed_generate(model, torch.tensor([ids]), 8, tok, eos, 1.2)
+    ref = ref[:ref.index(eos)] if eos in ref else ref
+    assert j["message"]["content"] == tok.decode(ref).strip()
+    assert code2 == 200 and j2["route"] == "shnu" and j2["message"] == j["message"]   # no tools: no tool model
