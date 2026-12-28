@@ -64,3 +64,18 @@ def test_runner_smoke(tmp_path, tok):
                                                                             "glaive_distract"}
     assert os.path.isdir(out / "adapter") and set(r["verdict"]) >= {"G0", "PASS"}
     assert TC.HANDOFF  # format constant still exported
+
+
+def test_registration_and_kernel():
+    E = json.load(open(os.path.join(ROOT, "configs", "exp032.json")))
+    E31 = json.load(open(os.path.join(ROOT, "configs", "exp031.json")))
+    assert E["experiment"]["id"] == "EXP-032" and E["experiment"]["status"] == "REGISTERED, NOT RUN"
+    assert E["model"] == E31["model"] and E["eval"] == E31["eval"]
+    assert {k: v for k, v in E["gates"].items() if k != "G0"} == {k: v for k, v in E31["gates"].items() if k != "G0"}
+    assert E["train"]["conversations"] == 24000 and E["lora"]["r"] == 16
+    doc = open(os.path.join(ROOT, E["experiment"]["registration"])).read()
+    for x in ("REGISTERED, NOT RUN", "24,000", "LoRA", "<handoff/>", "EXP-033", "Kiran's yes"):
+        assert x in doc, x
+    src = open(os.path.join(ROOT, "scripts/kaggle/exp032_kernel.py")).read()
+    assert 'OUT = "/kaggle/working/exp032"' in src and "scripts/run_exp032.py" in src and "EXP032 DONE" in src
+    assert "tests/test_exp032.py" in src and 'COMMIT = "@@COMMIT@@"' in src

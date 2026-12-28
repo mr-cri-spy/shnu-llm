@@ -3,11 +3,11 @@
   "experiment": {
     "id": "EXP-032",
     "title": "Qwen2.5-0.5B-Instruct + LoRA on the EXP-030 train mix (SHNU call and hand-off format), EXP-031 gate eval",
-    "status": "DRAFT, NOT REGISTERED",
+    "status": "REGISTERED, NOT RUN",
     "registration": "docs/experiments/EXP-032.md",
-    "registered_on": null,
+    "registered_on": "2026-12-28",
     "kind": "fine_tune_release_candidate",
-    "follows": "EXP-031 (open-model baseline)",
+    "follows": "EXP-031 (open-model baseline, registered and queued). EXP-032 is registered before EXP-031's numbers: the published model has never seen <handoff/> or the SHNU held-out formats, so a fine-tune is needed for G5 whatever the baseline shows; EXP-031 stays the no-training reference",
     "changed_variables": [
       "train: LoRA adapter on 24,000 hash-ordered EXP-030 train conversations (vs EXP-031: no training)"
     ]
@@ -64,16 +64,16 @@
     ]
   },
   "decision_rule": {
-    "all_pass": "package it as the tool-call model for /chat next to SHNU 125M (EXP-032: serve both, route tool turns to it)",
-    "some_fail": "EXP-032 fine-tunes it (LoRA, free T4) on the EXP-030 train mix converted to its chat format, aimed at the failing gates",
-    "G0_fail": "fix the run, no conclusion"
+    "all_pass": "package the merged model as the /chat tool-call model next to SHNU 125M (EXP-033: serving, then the private HF repo after Kiran's yes on the upload)",
+    "some_fail": "read the error types against EXP-031's: change one variable (hand-off share, sample size or LoRA rank) in EXP-033",
+    "G0_fail": "fix the run; no conclusion"
   },
   "reference_numbers_not_comparable": {
     "EXP-030": "SHNU 125M at 1,024 tokens: simple 0.3925, multiple 0.361 (fit 0.83), irrelevance 0.542, precision 0.323, held-out exact 0.742, no-call 0.923, hand-off 0.949, false hand-off 0.0097, rep 0.075"
   },
   "compute": {
     "where": "Kaggle notebook kirancrispy/shnu-gpt-decoding, free GPU T4 x2 (one used)",
-    "budget": "under 2 GPU-hours, inference only",
+    "budget": "about 1.5 GPU-hours training (24,000 conversations) and the EXP-031 eval",
     "paid": "none"
   },
   "train": {
