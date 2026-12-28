@@ -6,7 +6,8 @@ the targets), merges it, and runs the EXP-031 gate eval on the same cases.
   SHNU_EXP_CONFIG=configs/exp030.json python scripts/run_exp032.py --sft <sft_exp030 dir> --bfcl <bfcl data> \
       --out runs/exp032 [--device cuda] [--limit N --smoke]
 
-Output: <out>/exp032_result.json, <out>/exp032_cases.jsonl and <out>/adapter/ (the LoRA weights, small).
+Output: <out>/exp032_result.json, <out>/exp032_cases.jsonl and <out>/adapter/exp032_lora.pt (the LoRA A and B
+matrices, small; shnu_llm.lora, no peft).
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from shnu_llm import lora as LO  # noqa: E402
 from shnu_llm import open_model as OM  # noqa: E402
 import run_exp031 as R31  # noqa: E402
 from run_exp016 import load_jsonl  # noqa: E402
@@ -70,7 +72,6 @@ def lr_at(step, total, base, warmup, min_ratio):
 
 
 def train(a):
-    from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tr = EXP["train"]
     repo = a.model or EXP["model"]["repo"]
@@ -93,9 +94,9 @@ def train(a):
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()
     lc = EXP["lora"]
-    model = get_peft_model(model, LoraConfig(r=lc["r"], lora_alpha=lc["alpha"], lora_dropout=lc["dropout"],
-                                             target_modules=lc["target_modules"], task_type="CAUSAL_LM"))
-    params = [p for p in model.parameters() if p.requires_grad]
+    wrapped = LO.apply_lora(model, lc["target_modules"], lc["r"], lc["alpha"], lc["dropout"])
+    params = LO.lora_parameters(model)
+    print(f"LoRA on {len(wrapped)} layers, {sum(p.numel() for p in params):,} trainable parameters", flush=True)
     opt = torch.optim.AdamW(params, lr=tr["lr"], betas=(tr["beta1"], tr["beta2"]), weight_decay=tr["weight_decay"])
     fp16 = a.device.startswith("cuda")
     scaler = torch.amp.GradScaler("cuda", enabled=fp16)
@@ -125,8 +126,10 @@ def train(a):
                 print(f"step {step}/{total} loss {sum(losses[-50 * tr['accum']:]) / len(losses[-50 * tr['accum']:]):.4f} "
                       f"{time.time() - t0:.0f}s", flush=True)
     os.makedirs(a.out, exist_ok=True)
-    model.save_pretrained(os.path.join(a.out, "adapter"))
-    model = model.merge_and_unload().eval()
+    os.makedirs(os.path.join(a.out, "adapter"), exist_ok=True)
+    torch.save({"lora": LO.lora_state_dict(model), "config": lc, "base": repo},
+               os.path.join(a.out, "adapter", "exp032_lora.pt"))
+    model = LO.merge_lora(model).eval()
     if a.device.startswith("cuda"):
         model = model.half()
     log = {"examples": len(exs), "dropped": dropped, "by_source": by_src, "steps_planned": total, "steps_done": step,

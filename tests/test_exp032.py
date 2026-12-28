@@ -29,7 +29,6 @@ def test_sample_batches_schedule():
 
 def test_runner_smoke(tmp_path, tok):
     tr = pytest.importorskip("transformers")
-    pytest.importorskip("peft")
     import torch
     t, tpath = tok
     ht = tr.PreTrainedTokenizerFast(tokenizer_file=tpath, eos_token="<eos>", pad_token="<pad>", bos_token="<bos>")
@@ -62,7 +61,7 @@ def test_runner_smoke(tmp_path, tok):
     assert r["train"]["steps_done"] == r["train"]["steps_planned"] > 0 and r["train"]["all_losses_finite"]
     assert r["train"]["examples"] > 0 and set(r["train"]["by_source"]) <= {"oasst1", "glaive", "glaive_handoff",
                                                                             "glaive_distract"}
-    assert os.path.isdir(out / "adapter") and set(r["verdict"]) >= {"G0", "PASS"}
+    assert os.path.isfile(out / "adapter" / "exp032_lora.pt") and set(r["verdict"]) >= {"G0", "PASS"}
     assert TC.HANDOFF  # format constant still exported
 
 

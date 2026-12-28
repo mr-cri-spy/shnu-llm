@@ -79,8 +79,8 @@
   "train": {
     "conversations": 24000,
     "max_len": 2048,
-    "batch": 8,
-    "accum": 4,
+    "batch": 4,
+    "accum": 8,
     "lr": 0.0002,
     "warmup_steps": 30,
     "min_lr_ratio": 0.1,
@@ -91,7 +91,8 @@
     "grad_clip": 1.0,
     "precision": "float32 master weights, float16 autocast and GradScaler on the T4; gradient checkpointing",
     "epochs": 1,
-    "seed": 2026
+    "seed": 2026,
+    "batch_note": "4 x 8 = 32 conversations a step: a 151,936-token vocabulary makes the logits of 8 x 2,048 tokens too large for a 16 GB T4"
   },
   "lora": {
     "r": 16,
@@ -106,6 +107,7 @@
       "up_proj",
       "down_proj"
     ],
-    "output": "adapter/ in the kernel output (merged in memory for the eval)"
+    "output": "adapter/exp032_lora.pt in the kernel output: the A and B matrices (merged in memory for the eval)",
+    "implementation": "shnu_llm.lora (own code, no peft: peft on the Kaggle image refuses to load beside its torchao 0.10.0; version 20 stopped at the tests, no GPU time spent)"
   }
 }

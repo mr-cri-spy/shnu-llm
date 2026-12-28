@@ -32,7 +32,7 @@ RUN_ENV = dict(TEST_ENV, SHNU_EXP_CONFIG="configs/exp030.json")
 B = json.load(open(f"{REPO}/configs/exp021.json"))["data"]["bfcl"]
 
 if importlib.util.find_spec("pytest"):
-    rc = subprocess.run([sys.executable, "-m", "pytest", "-q", f"{REPO}/tests/test_exp032.py", f"{REPO}/tests/test_exp031.py", f"{REPO}/tests/test_open_model.py", f"{REPO}/tests/test_exp030.py", f"{REPO}/tests/test_exp029.py", f"{REPO}/tests/test_exp028.py", f"{REPO}/tests/test_exp027.py", f"{REPO}/tests/test_guided_name_mean.py", f"{REPO}/tests/test_exp026.py", f"{REPO}/tests/test_exp025.py", f"{REPO}/tests/test_exp024.py", f"{REPO}/tests/test_exp023.py", f"{REPO}/tests/test_exp022.py",
+    rc = subprocess.run([sys.executable, "-m", "pytest", "-q", f"{REPO}/tests/test_exp032.py", f"{REPO}/tests/test_lora.py", f"{REPO}/tests/test_exp031.py", f"{REPO}/tests/test_open_model.py", f"{REPO}/tests/test_exp030.py", f"{REPO}/tests/test_exp029.py", f"{REPO}/tests/test_exp028.py", f"{REPO}/tests/test_exp027.py", f"{REPO}/tests/test_guided_name_mean.py", f"{REPO}/tests/test_exp026.py", f"{REPO}/tests/test_exp025.py", f"{REPO}/tests/test_exp024.py", f"{REPO}/tests/test_exp023.py", f"{REPO}/tests/test_exp022.py",
                          f"{REPO}/tests/test_exp021.py", f"{REPO}/tests/test_exp018.py",
                          f"{REPO}/tests/test_exp016.py"], cwd=REPO, env=TEST_ENV).returncode
     if rc:
