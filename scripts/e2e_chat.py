@@ -60,6 +60,8 @@ def main(argv=None):
     p.add_argument("--bundle")
     p.add_argument("--export")
     p.add_argument("--config", default="configs/v0.2.json")
+    p.add_argument("--sft-ckpt", help="a SHNU checkpoint file (e.g. exp016_sft.pt) instead of --bundle/--export")
+    p.add_argument("--tokenizer", help="shnu_bpe.json, with --sft-ckpt")
     p.add_argument("--tool-model", required=True)
     p.add_argument("--tool-revision")
     p.add_argument("--tool-adapter")
@@ -73,9 +75,16 @@ def main(argv=None):
     from shnu_llm import cli
     from shnu_llm.open_model import load_tool_caller
 
-    ns = argparse.Namespace(bundle=a.bundle, export=a.export, config=os.path.join(ROOT, a.config), hf_repo=None,
-                            hf_revision=None, manifest_sha256=None, checkpoint=None)
-    _, model, tok, _ = cli._bundle(ns)
+    if a.sft_ckpt:
+        import run_exp022 as R22
+        from shnu_llm.tokenizer import load_tokenizer
+        _, model = R22.load_subject(a.sft_ckpt, smoke=True)
+        model.eval()
+        tok = load_tokenizer(a.tokenizer)
+    else:
+        ns = argparse.Namespace(bundle=a.bundle, export=a.export, config=os.path.join(ROOT, a.config), hf_repo=None,
+                                hf_revision=None, manifest_sha256=None, checkpoint=None)
+        _, model, tok, _ = cli._bundle(ns)
     caller = load_tool_caller(a.tool_model, revision=a.tool_revision, adapter=a.tool_adapter, device=a.tool_device)
     val = [json.loads(l) for l in open(os.path.join(a.sft, "val.jsonl"))]
     res = run(model, tok, caller, val, a.per_cat, a.chat, a.out, a.tool_revision)
