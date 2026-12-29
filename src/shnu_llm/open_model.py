@@ -8,6 +8,7 @@ the same judge scores it. Nothing here needs transformers or a GPU.
 """
 from __future__ import annotations
 
+import os
 import json
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -160,3 +161,43 @@ class ToolCaller:
         if eos in new:
             new = new[:new.index(eos)]
         return from_reply(self.tok.decode(new, skip_special_tokens=True))
+
+
+def load_tool_caller(base: str, revision: Optional[str] = None, adapter: Optional[str] = None,
+                     device: str = "cpu", label: Optional[str] = None, max_new: int = 160) -> "ToolCaller":
+    """Load the tool-call model for ``/chat``. ``base``: a local folder or a Hugging Face repo id (pin
+    ``revision``); ``adapter``: optional LoRA file from scripts/run_exp032.py (``{"lora", "config", "base"}``),
+    applied and merged into the base. The adapter is read with ``weights_only=True`` and must match the base's
+    layers exactly; a base name recorded in the adapter that differs from ``base`` is refused."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from . import lora as LO
+
+    tok = AutoTokenizer.from_pretrained(base, revision=revision)
+    model = AutoModelForCausalLM.from_pretrained(base, revision=revision, dtype=torch.float32)
+    name = label or base
+    if adapter:
+        ad = torch.load(adapter, map_location="cpu", weights_only=True)
+        if not isinstance(ad, dict) or not {"lora", "config"} <= set(ad):
+            raise ValueError(f"{adapter}: not a LoRA adapter file (needs 'lora' and 'config')")
+        if ad.get("base") and ad["base"] != base and os.path.basename(base.rstrip("/")) != ad["base"].split("/")[-1]:
+            raise ValueError(f"{adapter} was trained on {ad['base']!r}, not {base!r}")
+        c = ad["config"]
+        LO.apply_lora(model, c["target_modules"], c["r"], c["alpha"], 0.0)
+        own = {n: p for n, p in model.named_parameters() if n.endswith("lora_A") or n.endswith("lora_B")}
+        if set(own) != set(ad["lora"]):
+            raise ValueError(f"{adapter}: adapter layers do not match the base model "
+                             f"({len(set(own) ^ set(ad['lora']))} differ)")
+        with torch.no_grad():
+            for n, p in own.items():
+                t = ad["lora"][n]
+                if tuple(t.shape) != tuple(p.shape):
+                    raise ValueError(f"{adapter}: {n} has shape {tuple(t.shape)}, expected {tuple(p.shape)}")
+                p.copy_(t.to(p.dtype))
+        model = LO.merge_lora(model)
+        name = label or f"{base} + {os.path.basename(adapter)}"
+    model = model.to(device).eval()
+    if device.startswith("cuda"):
+        model = model.half()
+    return ToolCaller(model, tok, device=device, max_new=max_new, label=name)
