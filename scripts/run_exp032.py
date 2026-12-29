@@ -30,7 +30,9 @@ from shnu_llm import open_model as OM  # noqa: E402
 import run_exp031 as R31  # noqa: E402
 from run_exp016 import load_jsonl  # noqa: E402
 
-EXP = json.load(open(os.path.join(ROOT, "configs", "exp032.json")))
+# EXP-033 and later reuse this runner with their own config (SHNU_OPEN_CONFIG); output names follow its id.
+EXP = json.load(open(os.path.join(ROOT, os.environ.get("SHNU_OPEN_CONFIG", "configs/exp032.json"))))
+EID = EXP["experiment"]["id"].lower().replace("-", "")
 R31.EXP = EXP          # the eval reads its settings and gates from this config
 
 
@@ -128,7 +130,7 @@ def train(a):
     os.makedirs(a.out, exist_ok=True)
     os.makedirs(os.path.join(a.out, "adapter"), exist_ok=True)
     torch.save({"lora": LO.lora_state_dict(model), "config": lc, "base": repo},
-               os.path.join(a.out, "adapter", "exp032_lora.pt"))
+               os.path.join(a.out, "adapter", f"{EID}_lora.pt"))
     model = LO.merge_lora(model).eval()
     if a.device.startswith("cuda"):
         model = model.half()
@@ -148,10 +150,10 @@ def run(a):
         except Exception as e:
             print("revision lookup failed:", e, flush=True)
     r = R31.evaluate(model, tok, {"repo": repo, "revision": rev, "license": EXP["model"]["license"],
-                                  "adapter": os.path.join(a.out, "adapter")}, a, eid="exp032", extra={"train": log})
+                                  "adapter": os.path.join(a.out, "adapter")}, a, eid=EID, extra={"train": log})
     if not (log["steps_done"] == log["steps_planned"] > 0 and log["all_losses_finite"]):
         r["verdict"]["G0"] = r["verdict"]["PASS"] = False
-        json.dump(r, open(os.path.join(a.out, "exp032_result.json"), "w"), indent=1)
+        json.dump(r, open(os.path.join(a.out, f"{EID}_result.json"), "w"), indent=1)
         print("VERDICT", json.dumps(r["verdict"]), flush=True)
     return r
 
