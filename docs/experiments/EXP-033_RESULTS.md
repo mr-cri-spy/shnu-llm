@@ -36,3 +36,9 @@ wrong_values 20; simple_python wrong_values 43, missing_args 15; irrelevance cal
 - Next: EXP-034 changes one variable, the fill of those hand-offs: one tool on a nearby topic (shares at least two
   words with the request or the removed tool, no name word with the removed tool) instead of random tools. Train
   only; the val hand-offs keep the random fill, so G5 stays comparable. Sample size and everything else stay EXP-033's.
+
+## Repeat run (version 23, scriptVersionId 390262657, same commit and config)
+Version 23 ran EXP-033 again by mistake (the notebook cell had not been changed). Same code, data and seed; only GPU
+non-determinism differs. Wall time about 10,790 s. simple 0.8575, multiple 0.815, irrelevance 0.696 (73 called),
+precision **0.754** (506/671, G4 passes), held-out exact 0.814; verdict G2 and G5 fail. So run-to-run noise is
+about ±0.01 on these gates: G4 sits on its line, G2 (0.69 to 0.70) and G5 (0.81 to 0.82) are clearly short.
