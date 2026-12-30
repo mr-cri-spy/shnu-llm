@@ -75,8 +75,9 @@ def toolace_rows(rows, val_per_mille: int):
     return out, st
 
 
-def augment(tok, convs, pool, n_handoff: int, n_distract: int, block: int):
-    """Hand-off then distractor examples from call-first conversations in hash order (disjoint)."""
+def augment(tok, convs, pool, n_handoff: int, n_distract: int, block: int, near=None):
+    """Hand-off then distractor examples from call-first conversations in hash order (disjoint). ``near``
+    (EXP-034, train only): a hand-off with no tool left gets one tool on a nearby topic (handoff.NearPool)."""
     cands = sorted((c for c in convs if H.first_call_case(c["messages"])), key=lambda c: hkey(c["id"]))
     made, st = {"handoff": [], "distract": []}, {"candidates": len(cands), "no_fit": 0, "skipped": 0}
     want = {"handoff": n_handoff, "distract": n_distract}
@@ -86,7 +87,7 @@ def augment(tok, convs, pool, n_handoff: int, n_distract: int, block: int):
             kind = "distract"
         if len(made["distract"]) >= want["distract"] and kind == "distract":
             break
-        ex = (H.handoff_example if kind == "handoff" else H.distractor_example)(c, pool)
+        ex = H.handoff_example(c, pool, near=near) if kind == "handoff" else H.distractor_example(c, pool)
         if ex is None:
             st["skipped"] += 1
             continue
@@ -95,6 +96,8 @@ def augment(tok, convs, pool, n_handoff: int, n_distract: int, block: int):
             st["no_fit"] += 1
             continue
         made[kind].append({**k[0], **{x: ex[x] for x in ("removed", "n_tools") if x in ex}})
+        if ex.get("fill"):
+            st[f"fill_{ex['fill']}"] = st.get(f"fill_{ex['fill']}", 0) + 1
     st.update({k: len(v) for k, v in made.items()})
     return made["handoff"] + made["distract"], st
 
@@ -208,12 +211,13 @@ def main(argv=None) -> int:
     # augmentation
     tool_train = [c for c in split["train"] if c["source"] in ("glaive", "toolace")]
     pool = H.tool_pool(tool_train, banned=names)
-    aug, st = augment(tok, tool_train, pool, a.handoff_train, a.distract_train, a.block_size)
+    near = H.NearPool(pool) if EXP["data"]["augmentation"].get("handoff_fill") == "near" else None
+    aug, st = augment(tok, tool_train, pool, a.handoff_train, a.distract_train, a.block_size, near)
     split["train"] += aug
     stats["augment_train"] = {**st, "pool_tools": len(pool)}
     if APIGEN and APIGEN.get("handoff_train"):    # EXP-029: hand-off contrast for the APIGen calls (same rows)
         ag_train = [c for c in split["train"] if c["source"] == "apigen"]
-        aug_a, st_a = augment(tok, ag_train, pool, APIGEN["handoff_train"], 0, a.block_size)
+        aug_a, st_a = augment(tok, ag_train, pool, APIGEN["handoff_train"], 0, a.block_size, near)
         split["train"] += aug_a
         stats["augment_train_apigen"] = st_a
         print(f"APIGen hand-off rows {st_a.get('handoff', 0)} (wanted {APIGEN['handoff_train']})", flush=True)

@@ -245,23 +245,78 @@ def _draw(pool: Sequence[Dict], k: int, avoid: Set[str], rng: random.Random) -> 
     return out
 
 
-def handoff_example(conv: Dict, pool: Sequence[Dict], max_fill: int = 3) -> Optional[Dict]:
+_NAME_STOP = {"get", "set", "fetch", "find", "check", "calculate", "calc", "create", "search", "list", "update",
+              "delete", "generate", "convert", "retrieve", "add", "make", "compute", "the", "a", "an", "to", "of",
+              "by", "for", "and", "info", "information", "data", "details", "api", "v1", "v2"}
+_WORD_STOP = {"the", "a", "an", "to", "of", "for", "and", "or", "in", "on", "by", "with", "is", "are", "be", "this",
+              "that", "it", "as", "at", "from", "can", "you", "me", "my", "i", "please", "what", "how", "get",
+              "given", "specified", "based", "using", "which", "will", "would", "need", "want", "like", "some"}
+
+
+def _name_tokens(name: str) -> Set[str]:
+    parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", name).lower()
+    return {w for w in re.split(r"[^a-z0-9]+", parts) if w and w not in _NAME_STOP}
+
+
+def _words(text: str) -> Set[str]:
+    return {w for w in re.findall(r"[a-z]{3,}", (text or "").lower()) if w not in _WORD_STOP}
+
+
+class NearPool:
+    """EXP-034: hand-off fills that look like BFCL's irrelevance cases, one tool on a nearby topic that cannot
+    serve the request. A candidate shares no name word with the removed tool (so it is not a renamed copy of
+    it) and is ranked by how many words its name and description share with the request and the removed tool."""
+
+    def __init__(self, pool: Sequence[Dict]):
+        self.pool = list(pool)
+        self.names = [_name_tokens(t["name"]) for t in self.pool]
+        self.index: Dict[str, List[int]] = {}
+        for i, t in enumerate(self.pool):
+            for w in _words(t.get("description", "")) | self.names[i]:
+                self.index.setdefault(w, []).append(i)
+
+    def draw(self, call_tool: Dict, request: str, avoid: Set[str], rng: random.Random, top: int = 8) -> List[Dict]:
+        own = _name_tokens(call_tool.get("name", ""))
+        want = _words(request) | _words(call_tool.get("description", "")) | own
+        score: Dict[int, int] = {}
+        for w in want:
+            for i in self.index.get(w, ()):
+                score[i] = score.get(i, 0) + 1
+        ok = [i for i, sc in score.items() if sc >= 2 and not (self.names[i] & own)
+              and norm_name(self.pool[i]["name"]) not in avoid]
+        if not ok:
+            return []
+        ok.sort(key=lambda i: (-score[i], self.pool[i]["name"]))
+        return [self.pool[rng.choice(ok[:top])]]
+
+
+def handoff_example(conv: Dict, pool: Sequence[Dict], max_fill: int = 3, near: "NearPool" = None) -> Optional[Dict]:
     """Remove the called tool from the list; the answer becomes the hand-off tag. If no tool is left,
-    1..max_fill unrelated tools from ``pool`` take its place. None if the first turn is not a call."""
+    1..max_fill unrelated tools from ``pool`` take its place, or (``near``, EXP-034) one tool on a nearby topic,
+    falling back to the random fill when none qualifies. None if the first turn is not a call."""
     case = first_call_case(conv["messages"])
     if case is None or not pool:
         return None
     prompt, call, tools = case
     rng = rng_for("handoff:" + conv["id"])
     keep = [t for t in tools if t.get("name") != call["name"]]
+    fill = None
+    if not keep and near is not None:
+        called = next((t for t in tools if t.get("name") == call["name"]), {"name": call["name"]})
+        request = " ".join(m["content"] for m in prompt if m["role"] == "user")
+        keep = near.draw(called, request, {norm_name(call["name"])}, rng)
+        fill = "near" if keep else "random"
     if not keep:
         keep = _draw(pool, rng.randint(1, max_fill), {norm_name(call["name"])}, rng)
         if not keep:
             return None
     msgs = [{"role": "system", "content": TC.system_prompt(keep)}] + prompt + \
            [{"role": "assistant", "content": TC.HANDOFF}]
-    return {"id": conv["id"] + ":handoff", "source": conv["source"] + "_handoff", "messages": msgs,
-            "tool_call": False, "removed": call["name"]}
+    out = {"id": conv["id"] + ":handoff", "source": conv["source"] + "_handoff", "messages": msgs,
+           "tool_call": False, "removed": call["name"]}
+    if fill:
+        out["fill"] = fill
+    return out
 
 
 def distractor_example(conv: Dict, pool: Sequence[Dict], lo: int = 2, hi: int = 6) -> Optional[Dict]:
