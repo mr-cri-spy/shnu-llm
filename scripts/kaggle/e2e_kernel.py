@@ -4,8 +4,9 @@ SHNU 125M (exp016_sft.pt) writes the words; the open tool-call model (Qwen2.5-0.
 revision, plus the LoRA adapter file from an EXP-032-style run) decides calls and hand-offs. The real HTTP server
 runs on localhost and gets held-out cases from the EXP-030 val split over HTTP.
 
-Inputs (found by walking /kaggle/input): `exp016_sft.pt`, the SHNU tokenizer (`shnu_bpe.json` with the
-registered sha256) and the adapter file named in ADAPTER. Clones the repo twice: DATA_COMMIT builds the
+Inputs (found by walking /kaggle/input, then /kaggle/working): `exp016_sft.pt`, the SHNU tokenizer
+(`shnu_bpe.json` with the registered sha256) and the adapter file named in ADAPTER, which a training run earlier in
+the same session may have just written (scripts/kaggle/launch.py steps). Clones the repo twice: DATA_COMMIT builds the
 EXP-030 split; ROUTER_COMMIT holds the server and this check.
 Output: /kaggle/working/e2e/{e2e_result.json, e2e_cases.jsonl}.
 """
@@ -37,7 +38,7 @@ if rc:
 EXP = json.load(open(f"{D}/configs/exp030.json"))
 B = json.load(open(f"{D}/configs/exp021.json"))["data"]["bfcl"]
 found = {"ckpt": None, "tok": [], "adapter": None}
-for d, _, fs in os.walk("/kaggle/input"):
+for d, _, fs in [w for root in ("/kaggle/input", "/kaggle/working") for w in os.walk(root)]:
     if "exp016_sft.pt" in fs and not found["ckpt"]:
         found["ckpt"] = os.path.join(d, "exp016_sft.pt")
     if "shnu_bpe.json" in fs:
