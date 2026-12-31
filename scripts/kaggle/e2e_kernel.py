@@ -24,7 +24,8 @@ QWEN_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 R, D = "/kaggle/temp/router", "/kaggle/temp/data"
 OUT, SFT = "/kaggle/working/e2e", "/kaggle/temp/sft_exp030"
 
-subprocess.run(["nvidia-smi", "-L"], check=False)
+if shutil.which("nvidia-smi"):
+    subprocess.run(["nvidia-smi", "-L"], check=False)
 for path, commit in ((R, ROUTER_COMMIT), (D, DATA_COMMIT)):
     subprocess.run(["git", "clone", "-q", "https://github.com/mr-cri-spy/shnu-llm.git", path], check=True)
     subprocess.run(["git", "-C", path, "checkout", "-q", commit], check=True)
