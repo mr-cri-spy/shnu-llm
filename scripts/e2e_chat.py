@@ -108,9 +108,14 @@ def run(model, tok, caller, val, per_cat, chat_n, out, tool_revision=None):
         code, r, dt = post(url + "/chat", dict({"messages": msgs, "max_new_tokens": 128}, **({"tools": tools} if tools is not None else {})))
         text = (r.get("message") or {}).get("content", "") if code == 200 else ""
         ok = code == 200 and R22.judge(c, text)
+        direct = caller.decide(c["messages"]) if c["category"] != "chat" else None   # same model, no /chat path
+        if direct is not None and not ok and R22.judge(c, direct):
+            print("E2E_PATH_ONLY_MISS", json.dumps({"category": c["category"], "via_chat": text[:300],
+                                                    "direct": direct[:300]}), flush=True)
         b = by.setdefault(c["category"], {"n": 0, "ok": 0, "status_not_200": 0, "route": {}, "latency_s": []})
         b["n"] += 1
         b["ok"] += ok
+        b["direct_ok"] = b.get("direct_ok", 0) + bool(direct is not None and R22.judge(c, direct))
         b["status_not_200"] += code != 200
         b["route"][r.get("route", str(code))] = b["route"].get(r.get("route", str(code)), 0) + 1
         b["latency_s"].append(round(dt, 3))
