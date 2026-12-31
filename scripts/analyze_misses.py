@@ -25,6 +25,8 @@ CALL_CATS = ("glaive_call", "toolace_call")
 ASK = re.compile(r"\?\s*$|\?\s|could you (please )?(provide|tell|give|share)|please (provide|tell|give|share)|"
                  r"can you (please )?(provide|tell|give|share)|i need (the|some|more|your)|what is the|which ",
                  re.I)
+PREAMBLE = re.compile(r"\b(let me|let's|i'll|i will|i can help|i'd be happy|i would be happy|one moment|just a moment|"
+                      r"give me a (moment|second)|allow me|sure|of course|certainly|absolutely)\b", re.I)
 CANT = re.compile(r"\b(can't|cannot|can not|unable|not able|don't have|do not have|i'm sorry|i am sorry|"
                   r"apologi[sz]e|beyond my|outside my|not possible)\b", re.I)
 
@@ -51,6 +53,8 @@ def norm(v):
 
 def reply_kind(text: str) -> str:
     """How a reply that is not a call reads."""
+    if PREAMBLE.search(text) and len(text) < 160 and not ASK.search(text):
+        return "promises to act (no call yet)"
     if ASK.search(text):
         return "asks the user for details"
     if CANT.search(text):
@@ -129,8 +133,38 @@ def classify(case, row):
             "unclosed": "call cut off at the token cap", "unparsed": "malformed call"}.get(err, err), ""
 
 
-def analyse(cases, rows, n_examples=3):
+def next_is_call(conv, k):
+    """True when the next assistant turn after index k is a call and no user turn comes between."""
+    for m in conv[k + 1:]:
+        if m["role"] == "user":
+            return False
+        if m["role"] == "assistant":
+            return TC.is_call(m["content"])
+    return False
+
+
+def first_turn_shapes(convs, source="glaive"):
+    """How first assistant turns look in a split: direct call, a promise then a call, or no call."""
+    out = Counter()
+    for c in convs:
+        if c.get("source") != source:
+            continue
+        msgs = c["messages"]
+        k = next((i for i, m in enumerate(msgs) if m["role"] == "assistant"), None)
+        if k is None:
+            continue
+        if TC.is_call(msgs[k]["content"]):
+            out["direct call"] += 1
+        elif next_is_call(msgs, k):
+            out["promise, then call"] += 1
+        else:
+            out["no call"] += 1
+    return dict(out)
+
+
+def analyse(cases, rows, n_examples=3, convs=None):
     by_key = {(c["id"], c["category"]): c for c in cases}
+    full = {c["id"]: c["messages"] for c in (convs or [])}
     rep = {"joined": 0, "unjoined": 0, "call_misses": {}, "no_call_misses": {}, "reference_checks": {}}
     groups = defaultdict(list)
     ref_inv = Counter()
@@ -154,8 +188,15 @@ def analyse(cases, rows, n_examples=3):
             groups[kind].append({"category": r["category"], "request": short(user_text(c["messages"])[-300:]),
                                  "reference": short(c["reference"]), "reply": short(r.get("reply") or ""),
                                  "detail": detail, "reference_invents": inv, "prompt_tokens": r.get("prompt_tokens")})
-        elif r["category"] == "glaive_no_call" and not r["correct"]:
-            kind = "reference " + reply_kind(c["reference"])
+        elif r["category"] == "glaive_no_call":
+            conv = full.get(r["id"])
+            k = len(c["messages"])
+            then_call = bool(conv) and k < len(conv) and next_is_call(conv, k)
+            rep["reference_checks"].setdefault("glaive_no_call_reference_then_calls", Counter())[
+                ("hit" if r["correct"] else "miss") + (" / next turn is a call" if then_call else " / true no-call")] += 1
+            if r["correct"]:
+                continue
+            kind = "reference " + reply_kind(c["reference"]) + (" (next turn calls)" if then_call else "")
             p = TC.parse_call(r.get("reply") or "") or {}
             nc[kind].append({"request": short(user_text(c["messages"])[-300:]), "reference": short(c["reference"]),
                              "reply": short(r.get("reply") or ""),
@@ -168,7 +209,9 @@ def analyse(cases, rows, n_examples=3):
     for k, v in sorted(nc.items(), key=lambda kv: -len(kv[1])):
         rep["no_call_misses"][k] = {"n": len(v), "call_invents_values": sum(bool(x["call_invents"]) for x in v),
                                     "examples": v[:n_examples]}
+    nc_split = dict(rep["reference_checks"].get("glaive_no_call_reference_then_calls", {}))
     rep["reference_checks"] = {k: {"n": ref_n[k], "reference_has_value_not_in_request": ref_inv[k]} for k in ref_n}
+    rep["reference_checks"]["glaive_no_call"] = nc_split
     rep["call_miss_total"] = total
     return rep
 
@@ -187,6 +230,8 @@ def print_report(rep):
         for e in g["examples"]:
             print(f"  EX USER: {e['request']}\n     REF: {e['reference']}\n     GOT: {e['reply']}", flush=True)
     print("REFCHECK", json.dumps(rep["reference_checks"]), flush=True)
+    for k, v in rep.get("shapes", {}).items():
+        print(f"SHAPES {k}", json.dumps(v), flush=True)
 
 
 def main(argv=None) -> int:
@@ -197,9 +242,14 @@ def main(argv=None) -> int:
     ap.add_argument("--cases", required=True)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    cases = R22.held_out_cases(load_jsonl(a.val))
+    val = load_jsonl(a.val)
+    cases = R22.held_out_cases(val)
     rows = [json.loads(line) for line in open(a.cases) if line.strip()]
-    rep = analyse(cases, rows)
+    rep = analyse(cases, rows, convs=val)
+    rep["shapes"] = {"val glaive": first_turn_shapes(val)}
+    train = os.path.join(os.path.dirname(a.val), "train.jsonl")
+    if os.path.exists(train):
+        rep["shapes"]["train glaive"] = first_turn_shapes(load_jsonl(train))
     print_report(rep)
     if a.out:
         json.dump(rep, open(a.out, "w"), indent=1)

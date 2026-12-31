@@ -50,3 +50,17 @@ def test_types_and_reference_check():
     assert r["call_miss_total"] == 4 and r["joined"] == 6
     AM.print_report(r)
     json.dumps(r)
+
+
+def test_promise_then_call():
+    conv = [{"role": "system", "content": TC.system_prompt(TOOLS)}, {"role": "user", "content": "Weather in Oslo?"},
+            {"role": "assistant", "content": "Sure, let me check that for you."},
+            {"role": "assistant", "content": call(city="Oslo")}]
+    assert AM.next_is_call(conv, 2)
+    assert AM.reply_kind("Sure, let me calculate that for you.") == "promises to act (no call yet)"
+    assert AM.first_turn_shapes([{"source": "glaive", "messages": conv}]) == {"promise, then call": 1}
+    c = {"id": "z", "category": "glaive_no_call", "messages": conv[:2], "reference": conv[2]["content"]}
+    r = AM.analyse([c], [{"id": "z", "category": "glaive_no_call", "correct": False, "error": "called",
+                          "reply": call(city="Oslo")}], convs=[{"id": "z", "messages": conv}])
+    assert r["reference_checks"]["glaive_no_call"] == {"miss / next turn is a call": 1}
+    assert list(r["no_call_misses"]) == ["reference promises to act (no call yet) (next turn calls)"]
