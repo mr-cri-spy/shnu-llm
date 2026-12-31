@@ -38,10 +38,14 @@ subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", B["
 subprocess.run(["git", "-C", GORILLA, "checkout", "-q", B["commit"], "--", B["dir"]], check=True)
 rc = subprocess.run([sys.executable, f"{REPO}/scripts/prepare_sft_exp022.py", "--tokenizer", tokenizer,
                      "--bfcl", os.path.join(GORILLA, B["dir"]), "--out", DATA], cwd=REPO,
-                    env=dict(ENV, SHNU_EXP_CONFIG="configs/exp034_data.json")).returncode
+                    env=dict(ENV, SHNU_EXP_CONFIG="configs/exp036_data.json")).returncode   # val as exp034/exp030; also checks the EXP-036 filter
 if rc:
     print(f"data build stopped (rc={rc})", flush=True)
     sys.exit(rc)
+ST = json.load(open(os.path.join(DATA, "stats.json")))
+print("BUILDCHECK", json.dumps({"promise_endings_dropped": ST["sources"]["glaive_train"].get("promise_endings_dropped"),
+                                "glaive_train": ST["sources"]["glaive_train"].get("kept"), "train": ST["train"]["n"],
+                                "val": ST["val"]["n"], "val_fills": ST["augment_val"].get("fill_near", 0)}), flush=True)
 os.makedirs(OUT, exist_ok=True)
 for c in sorted(cases):
     run = os.path.basename(c).split("_")[0]
