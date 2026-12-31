@@ -1,13 +1,8 @@
 {
  "steps": [
   {
-   "commit": "f11b1b482592b100359e8dff4682eb133d7ded15",
-   "kernel": "scripts/kaggle/e2e_kernel.py",
-   "subst": {
-    "@@ROUTER@@": "f11b1b482592b100359e8dff4682eb133d7ded15",
-    "@@DATA@@": "df4da082d5436b436785789a936235b9496c6d0a",
-    "@@ADAPTER@@": "exp036_lora.pt"
-   }
+   "commit": "d03bbf65df36aa8f894a99925ee5219353a4acbb",
+   "kernel": "scripts/kaggle/compare_kernel.py"
   }
  ]
 }
