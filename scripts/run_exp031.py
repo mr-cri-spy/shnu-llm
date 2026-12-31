@@ -70,7 +70,7 @@ def generate(model, tok, prompts, max_new, batch, device, repetition_penalty=1.0
     return out
 
 
-def run_cases(model, tok, cases, a):
+def run_cases(model, tok, cases, a, with_prompts: bool = False):
     ev = EXP["eval"]
     n_new, limit = ev["tool_max_new_tokens"], ev["max_context_tokens"]
     keep, prompts, skipped = [], [], {}
@@ -91,6 +91,8 @@ def run_cases(model, tok, cases, a):
                      "n_tools": c.get("n_tools"), "reply": text[:300], "raw_reply": raw[:300],
                      "error": R22.call_error(c, text)})
     print(f"cases {len(rows)} in {time.time() - t0:.0f}s", flush=True)
+    if with_prompts:
+        return rows, skipped, prompts
     return rows, skipped
 
 
@@ -156,8 +158,9 @@ def evaluate(model, tok, info: dict, a, eid: str = "exp031", extra: dict = None)
     bfcl, bfcl_ok, held, chat_val = cases(a)
     os.makedirs(a.out, exist_ok=True)
     t1 = time.time()
-    bf_rows, bf_skip = run_cases(model, tok, bfcl, a)
-    ho_rows, ho_skip = run_cases(model, tok, held, a)
+    diag = EXP["eval"].get("diagnostics")
+    bf_rows, bf_skip, bf_p = run_cases(model, tok, bfcl, a, with_prompts=True)
+    ho_rows, ho_skip, ho_p = run_cases(model, tok, held, a, with_prompts=True)
     chat, chat_samples = chat_repetition(model, tok, chat_val, a)
     rev = info.get("revision")
     r = {"experiment": EXP["experiment"]["id"], "config": f"configs/{eid}.json", "model": info,
@@ -167,6 +170,14 @@ def evaluate(model, tok, info: dict, a, eid: str = "exp031", extra: dict = None)
          "held_out": {"by_category": R22.summary(ho_rows, ho_skip), "distract_by_tools": R22.distract_by_len(ho_rows)},
          "errors_by_category": {"bfcl": R22.error_counts(bf_rows), "held_out": R22.error_counts(ho_rows)},
          "chat": chat, "samples": {"chat": chat_samples}}
+    if diag:
+        import diag_threshold as D        # EXP-036: reported, never gated
+        by_id = {c["id"]: c for c in list(bfcl) + list(held)}
+        d = {"disagreements": D.disagreements(ho_rows, by_id)}
+        print("DISAGREE", json.dumps(d["disagreements"])[:60000], flush=True)
+        d["sweep"] = D.run(model, tok, list(zip(bf_p + ho_p, bf_rows + ho_rows)), by_id, R22.judge, OM.from_reply,
+                           generate, EXP["eval"]["batch"], a.device, EXP["eval"]["tool_max_new_tokens"], EXP["gates"])
+        r["diagnostics"] = d
     r.update(extra or {})
     r["verdict"] = verdict(r)
     json.dump(r, open(os.path.join(a.out, f"{eid}_result.json"), "w"), indent=1)
