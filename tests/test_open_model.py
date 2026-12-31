@@ -89,3 +89,29 @@ def test_tool_caller_runs_a_tiny_model(tmp_path):
     msgs = [{"role": "system", "content": TC.system_prompt(TOOLS)}, {"role": "user", "content": "weather?"}]
     assert tc.prompt_len(msgs) > 0 and isinstance(tc.decide(msgs), str)
     assert isinstance(tc.decide(msgs, stop_fn=lambda: True), str)
+
+
+def test_promise_guard_decodes_a_promise_again_as_a_call():
+    class _T:
+        def apply_chat_template(self, chat, tools=None, tokenize=False, add_generation_prompt=True):
+            return "P"
+    seen = []
+    call = '\n{"name": "get_weather", "arguments": {"city": "Oslo"}}\n</tool_call>'
+
+    def gen(prompt, stop_fn=None):
+        seen.append(prompt)
+        return call if prompt.endswith("<tool_call>") else "Sure, let me check the weather for you."
+    msgs = [{"role": "system", "content": TC.system_prompt(TOOLS)}, {"role": "user", "content": "weather in Oslo?"}]
+    tc = OM.ToolCaller(None, _T())
+    tc._generate = gen
+    assert TC.parse_call(tc.decide(msgs)) == {"name": "get_weather", "arguments": {"city": "Oslo"}}
+    assert seen == ["P", "P<tool_call>"]
+    off = OM.ToolCaller(None, _T(), promise_guard=False)
+    off._generate = gen
+    assert off.decide(msgs) == "Sure, let me check the weather for you."
+    plain = OM.ToolCaller(None, _T())
+    plain._generate = lambda p, s=None: "Which city do you mean?"       # a question is left alone
+    assert plain.decide(msgs) == "Which city do you mean?"
+    notools = OM.ToolCaller(None, _T())
+    notools._generate = gen
+    assert notools.decide([{"role": "user", "content": "hi"}]) == "Sure, let me check the weather for you."

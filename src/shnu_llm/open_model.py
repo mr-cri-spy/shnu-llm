@@ -130,17 +130,17 @@ class ToolCaller:
     and SHNU writes the words the user sees. ``model`` / ``tok``: a transformers causal LM and its tokenizer
     (e.g. Qwen2.5-0.5B-Instruct with the EXP-032 adapter merged)."""
 
-    def __init__(self, model, tok, device: str = "cpu", max_new: int = 160, label: str = "tool-caller"):
+    def __init__(self, model, tok, device: str = "cpu", max_new: int = 160, label: str = "tool-caller",
+                 promise_guard: bool = True):
         self.model, self.tok, self.device, self.max_new, self.label = model, tok, device, max_new, label
+        self.promise_guard = promise_guard   # EXP-035 guard: a promise with no call is decoded again as a call
 
     def prompt_len(self, messages: Sequence[Dict]) -> int:
         chat, tools = to_chat(messages)
         p = self.tok.apply_chat_template(chat, tools=tools, tokenize=False, add_generation_prompt=True)
         return len(self.tok(p, add_special_tokens=False)["input_ids"])
 
-    def decide(self, messages: Sequence[Dict], stop_fn=None) -> str:
-        """``messages`` as SHNU renders them (tool list in the first system turn). Greedy; ``stop_fn`` (no
-        arguments, True to stop) ends decoding early, which leaves an unclosed call (not a call)."""
+    def _generate(self, prompt: str, stop_fn=None) -> str:
         import torch
         from transformers import StoppingCriteria, StoppingCriteriaList
 
@@ -148,9 +148,7 @@ class ToolCaller:
             def __call__(self, input_ids, scores, **kw):
                 return bool(stop_fn and stop_fn())
 
-        chat, tools = to_chat(messages)
-        p = self.tok.apply_chat_template(chat, tools=tools, tokenize=False, add_generation_prompt=True)
-        enc = self.tok(p, return_tensors="pt", add_special_tokens=False).to(self.device)
+        enc = self.tok(prompt, return_tensors="pt", add_special_tokens=False).to(self.device)
         with torch.no_grad():
             gen = self.model.generate(**enc, max_new_tokens=self.max_new, do_sample=False, temperature=None,
                                       top_p=None, top_k=None, pad_token_id=self.tok.pad_token_id,
@@ -160,7 +158,23 @@ class ToolCaller:
         eos = self.tok.eos_token_id
         if eos in new:
             new = new[:new.index(eos)]
-        return from_reply(self.tok.decode(new, skip_special_tokens=True))
+        return self.tok.decode(new, skip_special_tokens=True)
+
+    def decide(self, messages: Sequence[Dict], stop_fn=None) -> str:
+        """``messages`` as SHNU renders them (tool list in the first system turn). Greedy; ``stop_fn`` (no
+        arguments, True to stop) ends decoding early, which leaves an unclosed call (not a call).
+        Promise guard: a reply that only promises to act ("Sure, let me calculate that for you.") while tools
+        are listed is decoded again with "<tool_call>" forced first (EXP-035 held-out calls 0.771 -> 0.893,
+        BFCL irrelevance and precision unchanged; scripts/guard_eval.py on the exp036 branch)."""
+        from .promise import is_promise
+
+        chat, tools = to_chat(messages)
+        p = self.tok.apply_chat_template(chat, tools=tools, tokenize=False, add_generation_prompt=True)
+        reply = from_reply(self._generate(p, stop_fn))
+        if (self.promise_guard and tools and not TC.is_call(reply) and not TC.is_handoff(reply)
+                and is_promise(reply) and not (stop_fn and stop_fn())):
+            reply = from_reply("<tool_call>" + self._generate(p + "<tool_call>", stop_fn))
+        return reply
 
 
 def load_tool_caller(base: str, revision: Optional[str] = None, adapter: Optional[str] = None,
