@@ -20,14 +20,10 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from shnu_llm import toolcall as TC  # noqa: E402
+from shnu_llm.promise import ASK, PREAMBLE  # noqa: E402,F401
 
 CALL_CATS = ("glaive_call", "toolace_call")
 SAMPLES = []
-ASK = re.compile(r"\?\s*$|\?\s|could you (please )?(provide|tell|give|share)|please (provide|tell|give|share)|"
-                 r"can you (please )?(provide|tell|give|share)|i need (the|some|more|your)|what is the|which ",
-                 re.I)
-PREAMBLE = re.compile(r"\b(let me|let's|i'll|i will|i can help|i'd be happy|i would be happy|one moment|just a moment|"
-                      r"give me a (moment|second)|allow me|sure|of course|certainly|absolutely)\b", re.I)
 CANT = re.compile(r"\b(can't|cannot|can not|unable|not able|don't have|do not have|i'm sorry|i am sorry|"
                   r"apologi[sz]e|beyond my|outside my|not possible)\b", re.I)
 

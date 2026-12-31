@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from shnu_llm import open_model as OM  # noqa: E402
 from shnu_llm import toolcall as TC  # noqa: E402
+from shnu_llm.promise import promise_end  # noqa: E402
 from shnu_llm.evaluation import repetition_metrics  # noqa: E402
 import run_exp022 as R22  # noqa: E402  (EXP-030 cases, judge, error types and summaries)
 from run_exp016 import load_jsonl, split_at_last_assistant  # noqa: E402
@@ -136,7 +137,12 @@ def verdict(r: dict) -> dict:
                     and false_ho is not None and false_ho <= g["G5_false_handoff_max"]),
          "G6": r["chat"]["mean_repeated_ngram_frac"] <= g["G6_chat_repetition_max"]}
     v["PASS"] = all(v[k] for k in ("G0", "G1", "G2", "G3", "G4", "G5", "G6"))
+    nc, pe = ho.get("glaive_no_call") or {}, ho.get("glaive_promise_end") or {}
+    old_n = nc.get("n", 0) + pe.get("n", 0)
     v["numbers"] = {"multiple_fit": round(m.get("n", 0) / mult_total, 6) if mult_total else None,
+                    "glaive_no_call_old_set": round(((nc.get("accuracy") or 0) * nc.get("n", 0)
+                                                     + (pe.get("accuracy") or 0) * pe.get("n", 0)) / old_n, 6)
+                    if old_n else None,
                     "held_out_exact": round(exact, 6) if exact is not None else None,
                     "false_handoff": round(false_ho, 6) if false_ho is not None else None}
     return v
@@ -147,6 +153,11 @@ def cases(a):
     bfcl, bfcl_ok = bfcl_cases(a.bfcl, a.smoke)
     val = load_jsonl(os.path.join(a.sft, "val.jsonl"))
     held = R22.held_out_cases(val)
+    if EXP["eval"].get("promise_split"):   # EXP-036: no-call cases whose reference is a promise with nothing after
+        ends = {c["id"] for c in val if c["source"] == "glaive" and promise_end(c["messages"])}
+        for c in held:
+            if c["category"] == "glaive_no_call" and c["id"] in ends:
+                c["category"] = "glaive_promise_end"
     chat_val = [c for c in val if c["source"] in ("oasst1", "dolly")][:EXP["eval"]["chat_cases"]]
     if a.limit:
         bfcl, held, chat_val = bfcl[:a.limit], held[:a.limit], chat_val[:a.limit]

@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from shnu_llm import handoff as H  # noqa: E402
+from shnu_llm.promise import promise_end  # noqa: E402
 from prepare_sft_exp016 import (DOLLY, GLAIVE, dolly_conversation, fetch_hub, glaive_conversation,  # noqa: E402
                                 hkey, is_val, keep)
 
@@ -145,6 +146,11 @@ def main(argv=None) -> int:
         for sp, sel in (("val", val_ids), ("train", tr_ids)):
             k, st = keep(tok, [(ids[i], glaive_conversation(rows[i].get("system", ""), rows[i].get("chat", "")))
                                for i in sel], "glaive", a.block_size)
+            if sp == "train" and EXP["data"].get("drop_promise_endings"):    # EXP-036: train only; val unchanged
+                before = len(k)
+                k = [e for e in k if not promise_end(e["messages"])]
+                st = {**st, "promise_endings_dropped": before - len(k)}
+                print(f"glaive train chats ending on a promise, dropped: {before - len(k)}", flush=True)
             split[sp] += k
             stats["sources"][f"glaive_{sp}"] = {**st, **meta, "license": GLAIVE[2]}
     # ToolACE

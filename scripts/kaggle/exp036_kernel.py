@@ -62,7 +62,7 @@ if tokenizer is None:
     sys.exit(2)
 print("EXP-036 LoRA, whole train split, near hand-offs | tokenizer:", tokenizer, flush=True)
 
-BUILD_ENV = dict(TEST_ENV, SHNU_EXP_CONFIG="configs/exp034_data.json")   # near-topic hand-off fills, train only
+BUILD_ENV = dict(TEST_ENV, SHNU_EXP_CONFIG="configs/exp036_data.json")   # near-topic hand-off fills, no promise-only glaive chats; train only
 rc = subprocess.run([sys.executable, f"{REPO}/scripts/prepare_sft_exp022.py", "--tokenizer", tokenizer,
                      "--bfcl", BFCL, "--out", DATA], cwd=REPO, env=BUILD_ENV).returncode
 if rc:
@@ -72,6 +72,11 @@ ST = json.load(open(os.path.join(DATA, "stats.json")))
 near = ST["augment_train"].get("fill_near", 0) + ST.get("augment_train_apigen", {}).get("fill_near", 0)
 print("near-topic hand-off fills:", near, "| random:", ST["augment_train"].get("fill_random", 0)
       + ST.get("augment_train_apigen", {}).get("fill_random", 0), "| val fills:", ST["augment_val"].get("fill_near", 0), flush=True)
+promised = ST["sources"]["glaive_train"].get("promise_endings_dropped", 0)
+print("glaive train chats ending on a promise, dropped:", promised, flush=True)
+if promised < 500:
+    print("too few promise-only chats found: the filter did not run as registered; stop; no GPU time spent", flush=True)
+    sys.exit(9)
 if near < 500 or ST["augment_val"].get("fill_near", 0):
     print("too few near-topic fills, or val changed: stop; no GPU time spent", flush=True)
     sys.exit(8)
