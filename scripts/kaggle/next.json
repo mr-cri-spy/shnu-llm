@@ -2,7 +2,7 @@
  "steps": [
   {
    "commit": "abeb3e2685c2b7710ee482b34d7fdcc17120b036",
-   "kernel": "scripts/kaggle/regime_kernel.py",
+   "kernel": "scripts/kaggle/e2e_kernel.py",
    "subst": {
     "@@ROUTER@@": "abeb3e2685c2b7710ee482b34d7fdcc17120b036",
     "@@DATA@@": "df4da082d5436b436785789a936235b9496c6d0a",
