@@ -1,4 +1,4 @@
-"""Kaggle CPU kernel: the GPU gate eval's verdict on the exact cases the end-to-end check samples (first 40 of
+"""Kaggle CPU kernel (also checks prompt token counts against the GPU rows): the GPU gate eval's verdict on the exact cases the end-to-end check samples (first 40 of
 each held-out category, as scripts/e2e_chat.py picks them), to tell a CPU-vs-GPU gap from a hard sample.
 
 Inputs (walked from /kaggle/input): exp036_cases.jsonl (kirancrispy/shnu-gpt-decoding version 26) and the SHNU
@@ -44,10 +44,20 @@ sys.path.insert(0, "{REPO}/scripts"); sys.path.insert(0, "{REPO}/src")
 import run_exp022 as R22
 from run_exp016 import load_jsonl
 held = R22.held_out_cases(load_jsonl("{DATA}/val.jsonl"))
-seen, pick = dict(), []
+from transformers import AutoTokenizer
+from shnu_llm import open_model as OM
+qt = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct", revision="7ae557604adf67be50417f59c2c2f167def9a775")
+seen, pick, ntok = dict(), [], dict()
 for c in held:
     if seen.get(c["category"], 0) < 40:
         pick.append((c["id"], c["category"])); seen[c["category"]] = seen.get(c["category"], 0) + 1
+        chat, tools = OM.to_chat(c["messages"])
+        pr = qt.apply_chat_template(chat, tools=tools, tokenize=False, add_generation_prompt=True)
+        ntok[(c["id"], c["category"])] = len(qt(pr, add_special_tokens=False)["input_ids"])
+dup = dict()
+for c in held:
+    dup[(c["id"], c["category"])] = dup.get((c["id"], c["category"]), 0) + 1
+print("DUPKEYS", sum(1 for v in dup.values() if v > 1), flush=True)
 rows = dict()
 for l in open("{cases}"):
     r = json.loads(l); rows[(r["id"], r["category"])] = r
@@ -59,6 +69,10 @@ for k in pick:
     if r is None:
         b["missing"] += 1; continue
     b["gpu_ok"] += bool(r["correct"])
+    b["tok_match"] = b.get("tok_match", 0) + (r.get("prompt_tokens") == ntok[k])
+    if r.get("prompt_tokens") != ntok[k] and b.get("shown", 0) < 3:
+        b["shown"] = b.get("shown", 0) + 1
+        print("TOKDIFF", k[1], r.get("prompt_tokens"), ntok[k], json.dumps(r.get("raw_reply", ""))[:160], flush=True)
     if not r["correct"]:
         b["errors"][r["error"]] = b["errors"].get(r["error"], 0) + 1
 for k, v in by.items():
