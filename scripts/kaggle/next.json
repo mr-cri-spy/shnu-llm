@@ -1,10 +1,10 @@
 {
  "steps": [
   {
-   "commit": "c0aab95d7e77463483bab28313e747a6292abcdb",
+   "commit": "f2332cce02fef9a1f5c7df5ef5f0ec5265ffd9e5",
    "kernel": "scripts/kaggle/e2e_kernel.py",
    "subst": {
-    "@@ROUTER@@": "c0aab95d7e77463483bab28313e747a6292abcdb",
+    "@@ROUTER@@": "f2332cce02fef9a1f5c7df5ef5f0ec5265ffd9e5",
     "@@DATA@@": "df4da082d5436b436785789a936235b9496c6d0a",
     "@@ADAPTER@@": "exp036_lora.pt"
    }
