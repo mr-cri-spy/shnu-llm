@@ -57,6 +57,20 @@ class Limits:
 DEFAULT_REPETITION_PENALTY = 1.2
 
 
+def trim_history(msgs, fits):
+    """Drop the oldest turns (never a system turn or the last turn) until ``fits(msgs)`` holds.
+    Returns (messages, turns dropped), or (None, n) when even the system turns and the last turn do not fit."""
+    msgs = list(msgs)
+    dropped = 0
+    while not fits(msgs):
+        k = next((i for i, m in enumerate(msgs[:-1]) if m["role"] != "system"), None)
+        if k is None:
+            return None, dropped
+        del msgs[k]
+        dropped += 1
+    return msgs, dropped
+
+
 def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 limits: Limits | None = None, model_label: str = "unlabelled",
                 use_cache: bool = True, tool_caller=None) -> ThreadingHTTPServer:
@@ -192,12 +206,16 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                                             "new_tokens": 0, "route": "tool_caller", "model": model_label,
                                             "tool_model": tool_caller.label})
                 msgs, tools, guided = plain_msgs, None, False   # no call: SHNU answers in words
+            def fits(ms):
+                t = render_prompt(ms)
+                return len(t) <= lim.max_input_chars and \
+                    len(tokenizer.encode(t).ids) + 1 <= lim.max_input_tokens
+            msgs, trimmed = trim_history(msgs, fits)   # oldest turns first; system and the last turn stay
+            if msgs is None:
+                return self._send(413, {"error": f"the last message alone exceeds {lim.max_input_tokens} tokens "
+                                                 f"or {lim.max_input_chars} characters"})
             text_in = render_prompt(msgs)
-            if len(text_in) > lim.max_input_chars:
-                return self._send(413, {"error": f"conversation exceeds {lim.max_input_chars} characters"})
             ids = [tokenizer.token_to_id("<bos>")] + tokenizer.encode(text_in).ids
-            if len(ids) > lim.max_input_tokens:
-                return self._send(413, {"error": f"conversation exceeds {lim.max_input_tokens} tokens"})
             if not busy.acquire(blocking=False):
                 return self._send(503, {"error": "busy: one generation at a time"})
             try:
@@ -223,7 +241,8 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                         return self._send(504, {"error": f"generation exceeded {lim.timeout_s}s"})
                 self._send(200, {"message": {"role": "assistant", "content": reply},
                                  "tool_call": TC.parse_call(reply), "handoff": TC.is_handoff(reply),
-                                 "new_tokens": len(out), "route": "shnu", "model": model_label})
+                                 "new_tokens": len(out), "route": "shnu", "model": model_label,
+                                 "trimmed_turns": trimmed})
             finally:
                 busy.release()
 

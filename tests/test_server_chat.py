@@ -150,3 +150,15 @@ def test_router_drops_tool_model_words_and_shnu_answers(bundle):
     ref = ref[:ref.index(eos)] if eos in ref else ref
     assert j["message"]["content"] == tok.decode(ref).strip()
     assert code2 == 200 and j2["route"] == "shnu" and j2["message"] == j["message"]   # no tools: no tool model
+
+
+def test_trim_history_drops_oldest_turns_first():
+    from shnu_llm.server import trim_history
+    ms = [{"role": "system", "content": "s"}] + [{"role": r, "content": f"{r}{i}"}
+                                                  for i, r in enumerate(["user", "assistant"] * 3)] + \
+         [{"role": "user", "content": "last"}]
+    out, n = trim_history(ms, lambda m: len(m) <= 3)
+    assert n == 5 and [m["content"] for m in out] == ["s", "assistant5", "last"]
+    out, n = trim_history(ms, lambda m: True)
+    assert n == 0 and out == ms
+    assert trim_history(ms, lambda m: False)[0] is None      # even system + last turn too long: refused
