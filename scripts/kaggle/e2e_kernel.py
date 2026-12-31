@@ -52,7 +52,11 @@ if not (found["ckpt"] and tok and found["adapter"]):
     sys.exit(2)
 print("e2e inputs:", found["ckpt"], tok, found["adapter"], flush=True)
 
-G = "/kaggle/temp/gorilla"
+import torch  # noqa: E402
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"       # CPU when the notebook has no GPU (slower)
+print("tool model device:", DEVICE, flush=True)
+G = "/kaggle/temp/gorilla_e2e"     # its own folder: a training step before it may have cloned /kaggle/temp/gorilla
+shutil.rmtree(G, ignore_errors=True)
 subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", B["repo"], G], check=True)
 subprocess.run(["git", "-C", G, "checkout", "-q", B["commit"], "--", B["dir"]], check=True)
 env = dict(os.environ, SHNU_EXP_CONFIG="configs/exp030.json")
@@ -63,7 +67,7 @@ if rc:
     sys.exit(rc)
 rc = subprocess.run([sys.executable, f"{R}/scripts/e2e_chat.py", "--sft-ckpt", found["ckpt"], "--tokenizer", tok,
                      "--tool-model", "Qwen/Qwen2.5-0.5B-Instruct", "--tool-revision", QWEN_REVISION,
-                     "--tool-adapter", found["adapter"], "--tool-device", "cuda", "--sft", SFT, "--out", OUT],
+                     "--tool-adapter", found["adapter"], "--tool-device", DEVICE, "--sft", SFT, "--out", OUT],
                     cwd=R).returncode
 shutil.rmtree(SFT, ignore_errors=True)
 print("E2E DONE rc=", rc, flush=True)
