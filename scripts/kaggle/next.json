@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "commit": "c10c044632b103848b55ce0e176ef54e22704990",
+   "commit": "557953fb24c9e207f7e0f28e4163f35bbb33dbfd",
    "kernel": "scripts/kaggle/exp036_kernel.py"
   },
   {
@@ -10,7 +10,7 @@
    "if_pass": "/kaggle/working/exp036/exp036_result.json",
    "subst": {
     "@@ROUTER@@": "6d80bb70c941e75f2a7f7fbbfa61d1362b7a62c8",
-    "@@DATA@@": "c10c044632b103848b55ce0e176ef54e22704990",
+    "@@DATA@@": "557953fb24c9e207f7e0f28e4163f35bbb33dbfd",
     "@@ADAPTER@@": "exp036_lora.pt"
    }
   }
