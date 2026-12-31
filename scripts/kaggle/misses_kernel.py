@@ -5,6 +5,8 @@ Inputs (found by walking /kaggle/input): a finished run's exp03*_cases.jsonl (th
 kirancrispy/shnu-gpt-decoding) and the SHNU tokenizer `shnu_bpe.json` with the registered sha256, so the EXP-030
 data build makes the same val split. Needs internet for the SFT sources and the BFCL files.
 Output: the report in the log (MISS_TYPE / NOCALL_TYPE / REFCHECK lines) and /kaggle/working/misses/<run>.json.
+Then, if the run's adapter is also an input (exp035_lora.pt), the promise guard (scripts/guard_eval.py) on CPU:
+GUARD_BEFORE / GUARD_AFTER lines and /kaggle/working/guard/.
 """
 import hashlib
 import json
@@ -54,3 +56,11 @@ for c in sorted(cases):
                     "--cases", c, "--out", os.path.join(OUT, f"{run}.json")], cwd=REPO,
                    env=dict(ENV, SHNU_EXP_CONFIG="configs/exp030.json"), check=False)
 print("MISSES DONE", flush=True)
+adapters = [os.path.join(d, f) for d, _, fs in os.walk("/kaggle/input") for f in fs if f == "exp035_lora.pt"]
+c35 = [c for c in cases if os.path.basename(c) == "exp035_cases.jsonl"]
+if adapters and c35:
+    rc = subprocess.run([sys.executable, f"{REPO}/scripts/guard_eval.py", "--sft", DATA, "--bfcl",
+                         os.path.join(GORILLA, B["dir"]), "--cases", c35[0], "--adapter", adapters[0],
+                         "--out", "/kaggle/working/guard", "--device", "cpu"], cwd=REPO,
+                        env=dict(ENV, SHNU_EXP_CONFIG="configs/exp030.json")).returncode
+    print("GUARD DONE rc=", rc, flush=True)
