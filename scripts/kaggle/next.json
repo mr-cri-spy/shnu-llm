@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {
+   "commit": "21d46a0c750c673c2117e85b5ae19e0062588d6c",
+   "kernel": "scripts/kaggle/e2e_kernel.py",
+   "subst": {
+    "@@ROUTER@@": "21d46a0c750c673c2117e85b5ae19e0062588d6c",
+    "@@DATA@@": "df4da082d5436b436785789a936235b9496c6d0a",
+    "@@ADAPTER@@": "exp036_lora.pt"
+   }
+  }
+ ]
+}

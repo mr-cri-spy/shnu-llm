@@ -14,6 +14,13 @@ import os
 import subprocess
 import sys
 
+# This branch's CPU notebook (kirancrispy/notebookbed1d2ae50) runs this file from a fixed cell. When the branch
+# carries scripts/kaggle/next.json, the notebook runs those pinned steps instead (scripts/kaggle/launch.py), so a
+# new CPU job needs no change to the cell.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if os.path.exists(os.path.join(_HERE, "next.json")):
+    sys.exit(subprocess.run([sys.executable, os.path.join(_HERE, "launch.py")]).returncode)
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GORILLA = "/kaggle/temp/gorilla"
 DATA = "/kaggle/temp/sft_exp030"
