@@ -5,11 +5,11 @@
    "kernel": "scripts/kaggle/exp036_kernel.py"
   },
   {
-   "commit": "6d80bb70c941e75f2a7f7fbbfa61d1362b7a62c8",
+   "commit": "3d62bc688fb2bc61945d2bba5b3c3c8f88967f64",
    "kernel": "scripts/kaggle/e2e_kernel.py",
    "if_pass": "/kaggle/working/exp036/exp036_result.json",
    "subst": {
-    "@@ROUTER@@": "6d80bb70c941e75f2a7f7fbbfa61d1362b7a62c8",
+    "@@ROUTER@@": "3d62bc688fb2bc61945d2bba5b3c3c8f88967f64",
     "@@DATA@@": "df4da082d5436b436785789a936235b9496c6d0a",
     "@@ADAPTER@@": "exp036_lora.pt"
    }
