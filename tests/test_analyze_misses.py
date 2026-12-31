@@ -59,6 +59,8 @@ def test_promise_then_call():
     assert AM.next_is_call(conv, 2)
     assert AM.reply_kind("Sure, let me calculate that for you.") == "promises to act (no call yet)"
     assert AM.first_turn_shapes([{"source": "glaive", "messages": conv}]) == {"promise, then call": 1}
+    end = conv[:3] + [{"role": "user", "content": "thanks"}]
+    assert AM.first_turn_shapes([{"source": "glaive", "messages": end}]) == {"no call (promise), then user": 1}
     c = {"id": "z", "category": "glaive_no_call", "messages": conv[:2], "reference": conv[2]["content"]}
     r = AM.analyse([c], [{"id": "z", "category": "glaive_no_call", "correct": False, "error": "called",
                           "reply": call(city="Oslo")}], convs=[{"id": "z", "messages": conv}])

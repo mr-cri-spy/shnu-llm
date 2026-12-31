@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from shnu_llm import toolcall as TC  # noqa: E402
 
 CALL_CATS = ("glaive_call", "toolace_call")
+SAMPLES = []
 ASK = re.compile(r"\?\s*$|\?\s|could you (please )?(provide|tell|give|share)|please (provide|tell|give|share)|"
                  r"can you (please )?(provide|tell|give|share)|i need (the|some|more|your)|what is the|which ",
                  re.I)
@@ -155,10 +156,17 @@ def first_turn_shapes(convs, source="glaive"):
             continue
         if TC.is_call(msgs[k]["content"]):
             out["direct call"] += 1
+        elif "<functioncall>" in msgs[k]["content"] or "<tool_call>" in msgs[k]["content"]:
+            out["promise with the call inside the same turn"] += 1
         elif next_is_call(msgs, k):
             out["promise, then call"] += 1
         else:
-            out["no call"] += 1
+            nxt = "+".join(m["role"] for m in msgs[k + 1:k + 3]) or "end"
+            kind = "promise" if PREAMBLE.search(msgs[k]["content"]) and len(msgs[k]["content"]) < 160 \
+                and not ASK.search(msgs[k]["content"]) else "other"
+            out[f"no call ({kind}), then {nxt}"] += 1
+            if kind == "promise" and len(SAMPLES) < 4:
+                SAMPLES.append([{"role": m["role"], "content": short(m["content"], 220)} for m in msgs[1:k + 3]])
     return dict(out)
 
 
@@ -232,6 +240,8 @@ def print_report(rep):
     print("REFCHECK", json.dumps(rep["reference_checks"]), flush=True)
     for k, v in rep.get("shapes", {}).items():
         print(f"SHAPES {k}", json.dumps(v), flush=True)
+    for smp in SAMPLES:
+        print("SAMPLE", json.dumps(smp), flush=True)
 
 
 def main(argv=None) -> int:
