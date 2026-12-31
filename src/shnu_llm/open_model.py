@@ -150,8 +150,11 @@ class ToolCaller:
 
         enc = self.tok(prompt, return_tensors="pt", add_special_tokens=False).to(self.device)
         with torch.no_grad():
+            # repetition_penalty=1.0 on purpose: Qwen's generation_config.json sets 1.1, which the gate eval
+            # (scripts/run_exp031.py) overrides; left at 1.1 it cost 6 of 40 held-out glaive calls on /chat.
             gen = self.model.generate(**enc, max_new_tokens=self.max_new, do_sample=False, temperature=None,
-                                      top_p=None, top_k=None, pad_token_id=self.tok.pad_token_id,
+                                      top_p=None, top_k=None, repetition_penalty=1.0,
+                                      pad_token_id=self.tok.pad_token_id,
                                       eos_token_id=self.tok.eos_token_id,
                                       stopping_criteria=StoppingCriteriaList([_Stop()]))
         new = gen[0, enc["input_ids"].shape[1]:].tolist()

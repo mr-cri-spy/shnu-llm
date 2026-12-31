@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-CATS = ("glaive_call", "distract", "toolace_call")
+CATS = ("glaive_call", "distract", "toolace_call", "glaive_no_call", "handoff")
 
 
 def batched(caller, prompts, batch=16):
@@ -34,7 +34,7 @@ def batched(caller, prompts, batch=16):
             enc = tok([prompts[i] for i in idx], return_tensors="pt", padding=True, add_special_tokens=False)
             with torch.no_grad():
                 gen = model.generate(**enc, max_new_tokens=caller.max_new, do_sample=False, temperature=None,
-                                     top_p=None, top_k=None, pad_token_id=tok.pad_token_id,
+                                     top_p=None, top_k=None, repetition_penalty=1.0, pad_token_id=tok.pad_token_id,
                                      eos_token_id=tok.eos_token_id)
             for i, ids in zip(idx, gen[:, enc["input_ids"].shape[1]:].tolist()):
                 eos = tok.eos_token_id
@@ -52,6 +52,7 @@ def main(argv=None):
     p.add_argument("--tool-adapter", required=True)
     p.add_argument("--sft", required=True)
     p.add_argument("--per-cat", type=int, default=40)
+    p.add_argument("--all", action="store_true", help="also the guard-off, batched and bfloat16 runs")
     a = p.parse_args(argv)
 
     import torch
@@ -88,6 +89,8 @@ def main(argv=None):
     prod = score("prod", [caller.decide(c["messages"]) for c in cases])
     print(f"prod {time.time() - t0:.0f}s", flush=True)
     caller.promise_guard = False
+    if not a.all:
+        return 0
     t0 = time.time()
     noguard = score("noguard", [caller.decide(c["messages"]) for c in cases])
     print(f"noguard {time.time() - t0:.0f}s", flush=True)
