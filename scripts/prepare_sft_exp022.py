@@ -146,11 +146,6 @@ def main(argv=None) -> int:
         for sp, sel in (("val", val_ids), ("train", tr_ids)):
             k, st = keep(tok, [(ids[i], glaive_conversation(rows[i].get("system", ""), rows[i].get("chat", "")))
                                for i in sel], "glaive", a.block_size)
-            if sp == "train" and EXP["data"].get("drop_promise_endings"):    # EXP-036: train only; val unchanged
-                before = len(k)
-                k = [e for e in k if not promise_end(e["messages"])]
-                st = {**st, "promise_endings_dropped": before - len(k)}
-                print(f"glaive train chats ending on a promise, dropped: {before - len(k)}", flush=True)
             split[sp] += k
             stats["sources"][f"glaive_{sp}"] = {**st, **meta, "license": GLAIVE[2]}
     # ToolACE
@@ -218,6 +213,12 @@ def main(argv=None) -> int:
     tool_train = [c for c in split["train"] if c["source"] in ("glaive", "toolace")]
     pool = H.tool_pool(tool_train, banned=names)
     near = H.NearPool(pool) if EXP["data"]["augmentation"].get("handoff_fill") == "near" else None
+    if EXP["data"].get("drop_promise_endings"):   # EXP-036: train only, after the pool so val stays as it was
+        before = len(split["train"])
+        split["train"] = [c for c in split["train"] if c["source"] != "glaive" or not promise_end(c["messages"])]
+        tool_train = [c for c in tool_train if c["source"] != "glaive" or not promise_end(c["messages"])]
+        stats["promise_endings_dropped"] = before - len(split["train"])
+        print(f"glaive train chats ending on a promise, dropped: {stats['promise_endings_dropped']}", flush=True)
     aug, st = augment(tok, tool_train, pool, a.handoff_train, a.distract_train, a.block_size, near)
     split["train"] += aug
     stats["augment_train"] = {**st, "pool_tools": len(pool)}

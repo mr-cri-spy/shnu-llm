@@ -43,7 +43,7 @@ if rc:
     print(f"data build stopped (rc={rc})", flush=True)
     sys.exit(rc)
 ST = json.load(open(os.path.join(DATA, "stats.json")))
-print("BUILDCHECK", json.dumps({"promise_endings_dropped": ST["sources"]["glaive_train"].get("promise_endings_dropped"),
+print("BUILDCHECK", json.dumps({"promise_endings_dropped": ST.get("promise_endings_dropped"),
                                 "glaive_train": ST["sources"]["glaive_train"].get("kept"), "train": ST["train"]["n"],
                                 "val": ST["val"]["n"], "val_fills": ST["augment_val"].get("fill_near", 0)}), flush=True)
 os.makedirs(OUT, exist_ok=True)

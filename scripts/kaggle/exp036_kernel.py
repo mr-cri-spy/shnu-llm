@@ -72,7 +72,7 @@ ST = json.load(open(os.path.join(DATA, "stats.json")))
 near = ST["augment_train"].get("fill_near", 0) + ST.get("augment_train_apigen", {}).get("fill_near", 0)
 print("near-topic hand-off fills:", near, "| random:", ST["augment_train"].get("fill_random", 0)
       + ST.get("augment_train_apigen", {}).get("fill_random", 0), "| val fills:", ST["augment_val"].get("fill_near", 0), flush=True)
-promised = ST["sources"]["glaive_train"].get("promise_endings_dropped", 0)
+promised = ST.get("promise_endings_dropped", 0)
 print("glaive train chats ending on a promise, dropped:", promised, flush=True)
 if promised < 500:
     print("too few promise-only chats found: the filter did not run as registered; stop; no GPU time spent", flush=True)
