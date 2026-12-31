@@ -146,6 +146,11 @@ def run(model, tok, caller, val, per_cat, chat_n, out, tool_revision=None):
         for r in rows:
             f.write(json.dumps(r) + "\n")
     print(json.dumps(res, indent=1), flush=True)
+    for r in [r for r in rows if r["category"] != "chat" and not r["ok"]][:20]:
+        print("E2E_MISS", json.dumps({k: r[k] for k in ("category", "route", "status", "reply", "reference")})[:600],
+              flush=True)
+    for r in [r for r in rows if r["status"] != 200][:5]:
+        print("E2E_NOT_200", json.dumps({k: r[k] for k in ("category", "status", "error")})[:300], flush=True)
     return res
 
 
