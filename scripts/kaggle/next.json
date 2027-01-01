@@ -1,8 +1,8 @@
 {
  "steps": [
   {
-   "commit": "18b4b96543fc93df049f552d14e7066e4234b508",
-   "kernel": "scripts/kaggle/push_tool_caller_hf.py"
+   "commit": "01a95d651e26f97ba44aad5436196d4713c5a8bd",
+   "kernel": "scripts/kaggle/beta_e2e_kernel.py"
   }
  ]
 }
