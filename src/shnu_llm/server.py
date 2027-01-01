@@ -6,11 +6,16 @@
                       "repetition_penalty": float (default 1.2, range [1, 2])}
   POST /chat      -> {"messages": [{"role": "system"|"user"|"assistant"|"tool", "content": str}],
                       "tools": [{"name": str, ...}] (optional), "max_new_tokens": int,
-                      "repetition_penalty": float (default 1.2, range [1, 2])}
+                      "repetition_penalty": float (default 1.2, range [1, 2]),
+                      "guided_calls": bool (default true)}
                      returns {"message": {"role": "assistant", "content": str},
                               "tool_call": {"name", "arguments"} | null, "new_tokens": int}
                      Greedy, routed decoding (toolcall.routed_generate, EXP-018): a reply that opens
                      <tool_call> is decoded plainly; any other reply gets the repetition penalty.
+                     With tools and guided_calls (EXP-025), a reply that opens a call is decoded again
+                     against the listed schemas (shnu_llm.guided): the name comes from the list, keys
+                     from the tool's parameters (required ones first), values by declared type, so a
+                     call that closes is valid JSON for a listed tool.
 
 Safety limits (all configurable, all enforced before generation starts):
   * request body <= max_body_bytes (413), prompt <= max_input_chars (413) and
@@ -159,6 +164,9 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 return self._send(400, {"error": f"max_new_tokens must be in [1, {lim.max_new_tokens_cap}]"})
             if not 1.0 <= rep <= 2.0:
                 return self._send(422, {"error": "repetition_penalty must be in [1.0, 2.0]"})
+            guided = req.get("guided_calls", True)
+            if not isinstance(guided, bool):
+                return self._send(422, {"error": "'guided_calls' must be true or false"})
             text_in = render_prompt(msgs)
             if len(text_in) > lim.max_input_chars:
                 return self._send(413, {"error": f"conversation exceeds {lim.max_input_chars} characters"})
@@ -176,6 +184,15 @@ def make_server(model, tokenizer, host: str = "127.0.0.1", port: int = 8000,
                 if eos_id in out:
                     out = out[:out.index(eos_id)]
                 reply = tokenizer.decode(out).strip()
+                if tools and guided and TC.is_call(reply):
+                    from .guided import GuidedDecoder
+                    dev = next(model.parameters()).device
+                    with torch.no_grad():
+                        reply = GuidedDecoder(model, tokenizer, str(dev), new,
+                                              stop_fn=lambda: time.monotonic() > deadline).call(ids, tools)
+                    out = tokenizer.encode(reply).ids
+                    if time.monotonic() > deadline:
+                        return self._send(504, {"error": f"generation exceeded {lim.timeout_s}s"})
                 self._send(200, {"message": {"role": "assistant", "content": reply},
                                  "tool_call": TC.parse_call(reply), "new_tokens": len(out),
                                  "model": model_label})
