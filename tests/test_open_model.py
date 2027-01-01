@@ -119,7 +119,9 @@ def test_promise_guard_decodes_a_promise_again_as_a_call():
 
 def test_generate_turns_off_the_base_models_repetition_penalty():
     """Qwen's generation_config.json sets repetition_penalty 1.1; the gate eval decodes with 1.0, so /chat must too."""
-    import torch
+    import pytest
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
 
     class _Tok:
         eos_token_id, pad_token_id = 0, 0
