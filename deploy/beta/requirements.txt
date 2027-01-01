@@ -1,0 +1,8 @@
+# Beta page + the tool-call model's runtime (shnu-llm itself is installed from this checkout with `pip install -e .`).
+# Install with: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r deploy/beta/requirements.txt
+torch==2.16.0
+transformers==5.27.1
+safetensors
+huggingface_hub
+fastapi==0.170.9
+uvicorn==0.58.0

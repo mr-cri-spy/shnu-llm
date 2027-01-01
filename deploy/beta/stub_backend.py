@@ -9,6 +9,8 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         req=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         last=req["messages"][-1]["content"]
+        if "slow" in last:
+            time.sleep(4)
         if "long" in last: return self._s(413,{"error":"too long"})
         if req.get("tools") and "weather" in last:
             return self._s(200,{"message":{"role":"assistant","content":'<tool_call>{"name":"get_weather","arguments":{"city":"Mysore"}}</tool_call>'},"tool_call":{"name":"get_weather","arguments":{"city":"Mysore"}},"handoff":False,"route":"tool_caller"})

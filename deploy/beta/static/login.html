@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sign in to the SHNU private beta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..750&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <script src="/static/login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login">
+    <div class="login-mark">
+      <img src="/static/mark.svg" alt="" width="56" height="56">
+      <p class="login-word" aria-hidden="true">SHNU</p>
+    </div>
+    <form class="login-form" id="login-form" novalidate>
+      <h1>Sign in to the private beta</h1>
+      <p class="lede">Use the name and password Mashnu AI sent you.</p>
+      <label for="name">Name</label>
+      <input id="name" name="name" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p class="form-msg" id="login-msg" role="alert"></p>
+      <button type="submit" class="primary wide">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>
