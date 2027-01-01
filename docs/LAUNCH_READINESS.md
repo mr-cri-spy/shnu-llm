@@ -1,8 +1,39 @@
 # SHNU GPT — launch readiness (private release)
 
-Status on 2026-12-26. "Launch" here means a **private** release: weights in the private Hugging Face repo
+Status on 2027-01-01. "Launch" here means a **private** release: weights in the private Hugging Face repo
 `Kirancrispy/shnu-gpt`, served by `shnu serve --hf-repo`. Making the repo public, a public demo or any
 announcement is a separate decision for the owner.
+
+## 2027-01-01: SHNU GPT + tool-call model
+
+SHNU GPT (125M, trained from scratch) writes every reply. Tool decisions and calls come from a tool-call model
+fine-tuned by Mashnu AI on an open base: Qwen2.5-0.5B-Instruct (Apache-2.0, revision `7ae5576`) with the
+EXP-036 LoRA adapter. Describe it that way; do not call the tool-call model from scratch.
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Weights in the private HF repo, verified | **Done** | SHNU files unchanged since `cb3b54c`. Kaggle `shnu gpt decoding` version 27 (commit `18b4b96`) added `tool_caller/exp036_lora.pt` (sha256 checked after download), `tool_caller.json`, `exp036_result.json` and the model card: revision **`b43890a2816e7468c6bb4627fc3e5ef1c21dc7b8`**. Repo private before and after. |
+| 2 | Passes the registered gates | **Done** | EXP-036 PASS, all 7 gates (`EXP-036_RESULTS.md`): BFCL simple 0.855, irrelevance 0.817, multiple 0.80, precision 0.781, held-out exact 0.886, no-call 0.986, hand-off 0.99 (false 0.028), chat repetition 0.041 |
+| 3 | `/chat` serving from HF, end to end | **Done** | Version 27 served revision `b43890a` with `--tool-model` + `--tool-adapter` from the Hub: `SERVE OK` (weather request -> `get_weather {"city": "Mysore"}` via the tool model; plain request -> text from SHNU, no call). CPU end-to-end check on 200 held-out cases (notebook `notebookbed1d2ae50` version 16): every category matches the GPU gate eval case for case (glaive 37/40, ToolACE 31, distractor 38, no-call 36, hand-off 40); 39/40 chats answered, one refused because its single message exceeds 256 tokens (by design); repetition 0.096. |
+| 4 | This note, with honest limits | Done | below |
+
+Fixes that made item 3 hold: the tool model must decode with `repetition_penalty=1.0` (Qwen's generation
+config sets 1.1; left on, /chat lost 6 of 40 glaive calls to stray hand-offs), and `/chat` now drops the oldest
+turns to fit SHNU's 256-token input limit instead of refusing long chats.
+
+Serve:
+
+    shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision b43890a2816e7468c6bb4627fc3e5ef1c21dc7b8 \
+      --tool-model Qwen/Qwen2.5-0.5B-Instruct --tool-model-revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+      --tool-adapter <downloaded tool_caller/exp036_lora.pt> --label shnu-gpt
+
+Limits of this release: wrong argument values remain the main call error (ToolACE held-out 31/40 exact); CPU
+latency is 3 to 8 s per tool turn (median); English only; SHNU answers stay 125M-quality. Left for the owner:
+merge PR 37 and the experiment PRs 29 to 41; anything public.
+
+---
+
+## Earlier status (2026-12-26, SHNU GPT alone)
 
 ## Checklist
 | # | Item | Status | Evidence |

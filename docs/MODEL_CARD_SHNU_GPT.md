@@ -130,3 +130,28 @@ curl -s localhost:8000/chat -d '{"messages": [{"role": "user", "content": "Weath
 ```
 
 The server checks every downloaded file against `export_manifest.json` before loading it.
+
+## Tool-call model behind `/chat` (`tool_caller/`)
+
+SHNU GPT writes every reply the user sees. Since EXP-031, the decision whether to call a tool, and the call
+itself, come from a separate open model fine-tuned by Mashnu AI: **Qwen2.5-0.5B-Instruct** (Alibaba Cloud,
+Apache-2.0, pinned at revision `7ae557604adf67be50417f59c2c2f167def9a775`) with a LoRA adapter trained in
+EXP-036. It is not trained from scratch. Only the adapter is stored here (`tool_caller/exp036_lora.pt`, LoRA A
+and B matrices); the base model is downloaded from its own repo under its own Apache-2.0 licence.
+
+| | |
+|---|---|
+| Base | Qwen/Qwen2.5-0.5B-Instruct (Apache-2.0), revision above |
+| Adapter | LoRA rank 64 from EXP-036: glaive + ToolACE + APIGen calls, hand-offs and near-topic distractors; promise-only chats removed |
+| Gates (EXP-036, held-out) | all 7 pass: BFCL simple 0.855, irrelevance 0.817, multiple 0.80, call precision 0.781, held-out exact 0.886, no-call 0.986, hand-off 0.99 (false 0.028), chat repetition 0.041 |
+| Decoding | greedy, `repetition_penalty=1.0` (the base model's generation_config sets 1.1; it must be overridden), promise guard on |
+| Files | `tool_caller/tool_caller.json` (base, revision, adapter sha256), `tool_caller/exp036_result.json` (gate results) |
+
+```bash
+shnu serve --hf-repo Kirancrispy/shnu-gpt --hf-revision <commit> \
+  --tool-model Qwen/Qwen2.5-0.5B-Instruct --tool-model-revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+  --tool-adapter <downloaded tool_caller/exp036_lora.pt> --label shnu-gpt
+```
+
+Describe this release as: SHNU GPT, trained from scratch by Mashnu AI, with a tool-call model fine-tuned by
+Mashnu AI on an open base (Qwen2.5-0.5B-Instruct).

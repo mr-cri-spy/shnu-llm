@@ -124,10 +124,18 @@ def cmd_eval(args) -> int:
 def cmd_serve(args) -> int:
     from .server import Limits, make_server
     _, model, tok, _ = _bundle(args)
+    caller = None
+    if args.tool_model:
+        from .open_model import load_tool_caller
+        caller = load_tool_caller(args.tool_model, revision=args.tool_model_revision, adapter=args.tool_adapter,
+                                  device=args.tool_device, label=args.tool_label)
+    elif args.tool_adapter:
+        raise SystemExit("--tool-adapter needs --tool-model")
     srv = make_server(model, tok, args.host, args.port,
                       Limits(timeout_s=args.timeout, max_new_tokens_cap=args.max_new_tokens_cap),
-                      model_label=args.label)
-    print(f"serving {args.label!r} on http://{args.host}:{args.port} (Ctrl-C to stop)")
+                      model_label=args.label, tool_caller=caller)
+    print(f"serving {args.label!r} on http://{args.host}:{args.port} (Ctrl-C to stop)"
+          + (f", tool calls by {caller.label!r}" if caller else ""))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -203,6 +211,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--timeout", type=float, default=30.0)
     s.add_argument("--max-new-tokens-cap", type=int, default=256)
     s.add_argument("--label", default="unlabelled", help="shown in /health and responses, e.g. 'smoke-size, random-init'")
+    s.add_argument("--tool-model", default=None, help="tool-call model behind /chat (local folder or HF repo id, "
+                   "e.g. Qwen/Qwen2.5-0.5B-Instruct); it only writes calls and hand-offs, SHNU writes the words")
+    s.add_argument("--tool-model-revision", default=None, help="pin a commit of --tool-model (recommended)")
+    s.add_argument("--tool-adapter", default=None, help="LoRA adapter .pt from scripts/run_exp032.py, merged into --tool-model")
+    s.add_argument("--tool-device", default="cpu")
+    s.add_argument("--tool-label", default=None)
     s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("bundle", help="build a MANIFEST.json-hashed bundle from a checkpoint + tokenizer")
     s.add_argument("--checkpoint-file", required=True)
