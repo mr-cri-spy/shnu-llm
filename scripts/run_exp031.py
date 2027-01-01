@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from shnu_llm import open_model as OM  # noqa: E402
 from shnu_llm import toolcall as TC  # noqa: E402
+from shnu_llm.promise import promise_end  # noqa: E402
 from shnu_llm.evaluation import repetition_metrics  # noqa: E402
 import run_exp022 as R22  # noqa: E402  (EXP-030 cases, judge, error types and summaries)
 from run_exp016 import load_jsonl, split_at_last_assistant  # noqa: E402
@@ -70,7 +71,7 @@ def generate(model, tok, prompts, max_new, batch, device, repetition_penalty=1.0
     return out
 
 
-def run_cases(model, tok, cases, a):
+def run_cases(model, tok, cases, a, with_prompts: bool = False):
     ev = EXP["eval"]
     n_new, limit = ev["tool_max_new_tokens"], ev["max_context_tokens"]
     keep, prompts, skipped = [], [], {}
@@ -91,6 +92,8 @@ def run_cases(model, tok, cases, a):
                      "n_tools": c.get("n_tools"), "reply": text[:300], "raw_reply": raw[:300],
                      "error": R22.call_error(c, text)})
     print(f"cases {len(rows)} in {time.time() - t0:.0f}s", flush=True)
+    if with_prompts:
+        return rows, skipped, prompts
     return rows, skipped
 
 
@@ -134,7 +137,12 @@ def verdict(r: dict) -> dict:
                     and false_ho is not None and false_ho <= g["G5_false_handoff_max"]),
          "G6": r["chat"]["mean_repeated_ngram_frac"] <= g["G6_chat_repetition_max"]}
     v["PASS"] = all(v[k] for k in ("G0", "G1", "G2", "G3", "G4", "G5", "G6"))
+    nc, pe = ho.get("glaive_no_call") or {}, ho.get("glaive_promise_end") or {}
+    old_n = nc.get("n", 0) + pe.get("n", 0)
     v["numbers"] = {"multiple_fit": round(m.get("n", 0) / mult_total, 6) if mult_total else None,
+                    "glaive_no_call_old_set": round(((nc.get("accuracy") or 0) * nc.get("n", 0)
+                                                     + (pe.get("accuracy") or 0) * pe.get("n", 0)) / old_n, 6)
+                    if old_n else None,
                     "held_out_exact": round(exact, 6) if exact is not None else None,
                     "false_handoff": round(false_ho, 6) if false_ho is not None else None}
     return v
@@ -145,6 +153,11 @@ def cases(a):
     bfcl, bfcl_ok = bfcl_cases(a.bfcl, a.smoke)
     val = load_jsonl(os.path.join(a.sft, "val.jsonl"))
     held = R22.held_out_cases(val)
+    if EXP["eval"].get("promise_split"):   # EXP-036: no-call cases whose reference is a promise with nothing after
+        ends = {c["id"] for c in val if c["source"] == "glaive" and promise_end(c["messages"])}
+        for c in held:
+            if c["category"] == "glaive_no_call" and c["id"] in ends:
+                c["category"] = "glaive_promise_end"
     chat_val = [c for c in val if c["source"] in ("oasst1", "dolly")][:EXP["eval"]["chat_cases"]]
     if a.limit:
         bfcl, held, chat_val = bfcl[:a.limit], held[:a.limit], chat_val[:a.limit]
@@ -156,8 +169,9 @@ def evaluate(model, tok, info: dict, a, eid: str = "exp031", extra: dict = None)
     bfcl, bfcl_ok, held, chat_val = cases(a)
     os.makedirs(a.out, exist_ok=True)
     t1 = time.time()
-    bf_rows, bf_skip = run_cases(model, tok, bfcl, a)
-    ho_rows, ho_skip = run_cases(model, tok, held, a)
+    diag = EXP["eval"].get("diagnostics")
+    bf_rows, bf_skip, bf_p = run_cases(model, tok, bfcl, a, with_prompts=True)
+    ho_rows, ho_skip, ho_p = run_cases(model, tok, held, a, with_prompts=True)
     chat, chat_samples = chat_repetition(model, tok, chat_val, a)
     rev = info.get("revision")
     r = {"experiment": EXP["experiment"]["id"], "config": f"configs/{eid}.json", "model": info,
@@ -167,6 +181,14 @@ def evaluate(model, tok, info: dict, a, eid: str = "exp031", extra: dict = None)
          "held_out": {"by_category": R22.summary(ho_rows, ho_skip), "distract_by_tools": R22.distract_by_len(ho_rows)},
          "errors_by_category": {"bfcl": R22.error_counts(bf_rows), "held_out": R22.error_counts(ho_rows)},
          "chat": chat, "samples": {"chat": chat_samples}}
+    if diag:
+        import diag_threshold as D        # EXP-036: reported, never gated
+        by_id = {c["id"]: c for c in list(bfcl) + list(held)}
+        d = {"disagreements": D.disagreements(ho_rows, by_id)}
+        print("DISAGREE", json.dumps(d["disagreements"])[:60000], flush=True)
+        d["sweep"] = D.run(model, tok, list(zip(bf_p + ho_p, bf_rows + ho_rows)), by_id, R22.judge, OM.from_reply,
+                           generate, EXP["eval"]["batch"], a.device, EXP["eval"]["tool_max_new_tokens"], EXP["gates"])
+        r["diagnostics"] = d
     r.update(extra or {})
     r["verdict"] = verdict(r)
     json.dump(r, open(os.path.join(a.out, f"{eid}_result.json"), "w"), indent=1)
