@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Mashnu AI">
+  <defs>
+    <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#3B40D6"/>
+      <stop offset="1" stop-color="#1398B6"/>
+    </linearGradient>
+  </defs>
+  <polyline points="5,26 10,10 16,19 22,7 27,14" fill="none" stroke="url(#g)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="10" cy="10" r="2.7" fill="#3B40D6"/>
+  <circle cx="16" cy="19" r="2.7" fill="#2D63C8"/>
+  <circle cx="22" cy="7" r="2.7" fill="#2083BF"/>
+  <circle cx="27" cy="14" r="2.7" fill="#1398B6"/>
+  <circle cx="5" cy="26" r="3.4" fill="#F0A534"/>
+</svg>

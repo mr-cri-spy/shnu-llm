@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SHNU private beta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,300..750&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="chat-page">
+  <a class="skip" href="#composer-input">Skip to message box</a>
+  <header class="bar">
+    <a class="brand" href="/" aria-label="SHNU, start page">
+      <img src="/static/mark.svg" alt="" width="28" height="28">
+      <span class="wordmark">SHNU</span>
+      <span class="beta">private beta</span>
+    </a>
+    <nav class="bar-actions" aria-label="Page">
+      <button type="button" class="link" data-open="about">About this beta</button>
+      <button type="button" class="link" id="sign-out">Sign out</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title">Ask SHNU something.</h1>
+      <p class="lede">SHNU is a 125-million-parameter language model that Mashnu AI trained from scratch. It's small and
+        it gets things wrong. Every reply you rate shows us where.</p>
+      <ol class="starters" aria-label="Ways to start">
+        <li><button type="button" data-prompt="Plan a relaxed Sunday in Mysore for two people.">Plan a relaxed Sunday in Mysore</button></li>
+        <li><button type="button" data-prompt="Explain what a language model is, in words a ten-year-old would follow.">Explain a language model to a ten-year-old</button></li>
+        <li><button type="button" data-prompt="What's the weather in Bengaluru right now?" data-tools="1">Check the weather in Bengaluru <span class="hint">turns on demo tools</span></button></li>
+        <li><button type="button" data-prompt="Write a two-line birthday wish for my sister.">Write a birthday wish for my sister</button></li>
+      </ol>
+    </section>
+
+    <ol class="trail" id="trail" aria-live="polite" aria-label="Conversation"></ol>
+  </main>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <p class="status" id="status" role="status"></p>
+    <div class="field">
+      <label for="composer-input" class="sr-only">Message SHNU</label>
+      <textarea id="composer-input" rows="1" maxlength="1000" placeholder="Message SHNU" required></textarea>
+      <button type="submit" class="send" id="send">Send</button>
+    </div>
+    <div class="tools-row">
+      <label class="switch">
+        <input type="checkbox" id="demo-tools">
+        <span class="track" aria-hidden="true"></span>
+        <span>Demo tools</span>
+      </label>
+      <span class="tools-note" id="tools-note">See which tool SHNU would call for weather, currency or reminders. Nothing runs.</span>
+      <span class="spacer"></span>
+      <button type="button" class="link" id="new-chat">New chat</button>
+      <button type="button" class="link" data-open="feedback">Send feedback</button>
+    </div>
+  </form>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog" class="sheet">
+      <h2 id="about-title">About this beta</h2>
+      <p><strong>Who writes the replies.</strong> SHNU, a 125M-parameter model Mashnu AI trained from scratch, writes
+        every reply you read. With demo tools on, a second model decides whether a tool fits: Mashnu AI fine-tuned it on
+        an open base, Qwen2.5-0.5B-Instruct (Apache-2.0).</p>
+      <p><strong>What to expect.</strong> SHNU reads English only and about 256 tokens at a time, so long chats lose
+        their oldest turns. Facts, sums and reasoning are often wrong. Don't use it for advice.</p>
+      <p><strong>What we keep.</strong> Your messages, SHNU's replies, your ratings and your feedback are saved
+        privately so Mashnu AI can improve SHNU. Please leave out personal details.</p>
+      <p class="fineprint" id="about-meta"></p>
+      <div class="sheet-actions"><button class="primary" value="close">Close</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="feedback" aria-labelledby="feedback-title">
+    <form class="sheet" id="feedback-form">
+      <h2 id="feedback-title">Send feedback</h2>
+      <label for="feedback-text">What worked, what didn't, and what you'd use SHNU for</label>
+      <textarea id="feedback-text" rows="5" maxlength="4000" required></textarea>
+      <p class="form-msg" id="feedback-msg" role="status"></p>
+      <div class="sheet-actions">
+        <button type="button" class="link" data-close>Cancel</button>
+        <button type="submit" class="primary">Send feedback</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="tpl-turn">
+    <li class="turn">
+      <span class="node" aria-hidden="true"></span>
+      <p class="who"></p>
+      <div class="body"></div>
+    </li>
+  </template>
+</body>
+</html>
