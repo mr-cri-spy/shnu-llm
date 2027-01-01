@@ -37,7 +37,7 @@ from run_exp021 import bfcl_cases  # noqa: E402
 from prepare_sft_exp022 import CONFIG, EXP, toolace_ok  # noqa: E402  (one config for build and run; EXP-023 sets SHNU_EXP_CONFIG)
 EID = EXP["experiment"]["id"].lower().replace("-", "")          # "exp022" or "exp023": output file names
 BFCL_CATS = ("simple_python", "multiple", "irrelevance")
-NOT_A_CALL = ("glaive_no_call", "irrelevance", "handoff")
+NOT_A_CALL = ("glaive_no_call", "irrelevance", "handoff", "glaive_promise_end")   # the last: EXP-036, reported only
 
 
 def load_subject(path: str, smoke: bool, block_size=None, rope_scale=None):
