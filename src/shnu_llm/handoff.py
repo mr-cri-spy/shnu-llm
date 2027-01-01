@@ -245,23 +245,78 @@ def _draw(pool: Sequence[Dict], k: int, avoid: Set[str], rng: random.Random) -> 
     return out
 
 
-def handoff_example(conv: Dict, pool: Sequence[Dict], max_fill: int = 3) -> Optional[Dict]:
+_NAME_STOP = {"get", "set", "fetch", "find", "check", "calculate", "calc", "create", "search", "list", "update",
+              "delete", "generate", "convert", "retrieve", "add", "make", "compute", "the", "a", "an", "to", "of",
+              "by", "for", "and", "info", "information", "data", "details", "api", "v1", "v2"}
+_WORD_STOP = {"the", "a", "an", "to", "of", "for", "and", "or", "in", "on", "by", "with", "is", "are", "be", "this",
+              "that", "it", "as", "at", "from", "can", "you", "me", "my", "i", "please", "what", "how", "get",
+              "given", "specified", "based", "using", "which", "will", "would", "need", "want", "like", "some"}
+
+
+def _name_tokens(name: str) -> Set[str]:
+    parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", name).lower()
+    return {w for w in re.split(r"[^a-z0-9]+", parts) if w and w not in _NAME_STOP}
+
+
+def _words(text: str) -> Set[str]:
+    return {w for w in re.findall(r"[a-z]{3,}", (text or "").lower()) if w not in _WORD_STOP}
+
+
+class NearPool:
+    """EXP-034: hand-off fills that look like BFCL's irrelevance cases, one tool on a nearby topic that cannot
+    serve the request. A candidate shares no name word with the removed tool (so it is not a renamed copy of
+    it) and is ranked by how many words its name and description share with the request and the removed tool."""
+
+    def __init__(self, pool: Sequence[Dict]):
+        self.pool = list(pool)
+        self.names = [_name_tokens(t["name"]) for t in self.pool]
+        self.index: Dict[str, List[int]] = {}
+        for i, t in enumerate(self.pool):
+            for w in _words(t.get("description", "")) | self.names[i]:
+                self.index.setdefault(w, []).append(i)
+
+    def draw(self, call_tool: Dict, request: str, avoid: Set[str], rng: random.Random, top: int = 8) -> List[Dict]:
+        own = _name_tokens(call_tool.get("name", ""))
+        want = _words(request) | _words(call_tool.get("description", "")) | own
+        score: Dict[int, int] = {}
+        for w in want:
+            for i in self.index.get(w, ()):
+                score[i] = score.get(i, 0) + 1
+        ok = [i for i, sc in score.items() if sc >= 2 and not (self.names[i] & own)
+              and norm_name(self.pool[i]["name"]) not in avoid]
+        if not ok:
+            return []
+        ok.sort(key=lambda i: (-score[i], self.pool[i]["name"]))
+        return [self.pool[rng.choice(ok[:top])]]
+
+
+def handoff_example(conv: Dict, pool: Sequence[Dict], max_fill: int = 3, near: "NearPool" = None) -> Optional[Dict]:
     """Remove the called tool from the list; the answer becomes the hand-off tag. If no tool is left,
-    1..max_fill unrelated tools from ``pool`` take its place. None if the first turn is not a call."""
+    1..max_fill unrelated tools from ``pool`` take its place, or (``near``, EXP-034) one tool on a nearby topic,
+    falling back to the random fill when none qualifies. None if the first turn is not a call."""
     case = first_call_case(conv["messages"])
     if case is None or not pool:
         return None
     prompt, call, tools = case
     rng = rng_for("handoff:" + conv["id"])
     keep = [t for t in tools if t.get("name") != call["name"]]
+    fill = None
+    if not keep and near is not None:
+        called = next((t for t in tools if t.get("name") == call["name"]), {"name": call["name"]})
+        request = " ".join(m["content"] for m in prompt if m["role"] == "user")
+        keep = near.draw(called, request, {norm_name(call["name"])}, rng)
+        fill = "near" if keep else "random"
     if not keep:
         keep = _draw(pool, rng.randint(1, max_fill), {norm_name(call["name"])}, rng)
         if not keep:
             return None
     msgs = [{"role": "system", "content": TC.system_prompt(keep)}] + prompt + \
            [{"role": "assistant", "content": TC.HANDOFF}]
-    return {"id": conv["id"] + ":handoff", "source": conv["source"] + "_handoff", "messages": msgs,
-            "tool_call": False, "removed": call["name"]}
+    out = {"id": conv["id"] + ":handoff", "source": conv["source"] + "_handoff", "messages": msgs,
+           "tool_call": False, "removed": call["name"]}
+    if fill:
+        out["fill"] = fill
+    return out
 
 
 def distractor_example(conv: Dict, pool: Sequence[Dict], lo: int = 2, hi: int = 6) -> Optional[Dict]:
@@ -305,3 +360,82 @@ def leaks(conv: Dict, names: Set[str], questions: Set[str]) -> bool:
             if norm_name(str(t.get("name", ""))) in names:
                 return True
     return any(m["role"] == "user" and " ".join(m["content"].lower().split()) in questions for m in msgs)
+
+
+# ---------------------------------------------------------------- APIGen (EXP-028)
+def _apigen_type(t) -> str:
+    """xLAM's Python-style type strings ("str, optional", "List[int]", "Dict[str, Any]") -> JSON-schema names."""
+    base = str(t or "").split(",")[0].strip().lower()
+    base = base.split("[")[0].strip()
+    if base in ("list", "tuple", "set", "array", "sequence"):
+        return "array"
+    if base in ("dict", "object", "mapping"):
+        return "object"
+    return _TYPE_MAP.get(base, {"string": "string", "integer": "integer", "number": "number",
+                                "boolean": "boolean"}.get(base, "string"))
+
+
+def apigen_tools(raw: str) -> Optional[List[Dict]]:
+    """argilla/apigen-function-calling ``tools`` (a JSON string) -> SHNU tools. Two shapes: xLAM's flat
+    ``{"name", "description", "parameters": {p: {"description", "type", "default"}}}`` (a parameter is
+    required unless its type says "optional"), and OpenAI-style ``{"type": "function", "function": {...}}``
+    with a JSON-schema ``parameters`` (distilabel rows)."""
+    try:
+        items = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return None
+    if not isinstance(items, list) or not items:
+        return None
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            return None
+        if isinstance(it.get("function"), dict):
+            t = normalize_tool(it["function"])
+        else:
+            params = it.get("parameters") if isinstance(it.get("parameters"), dict) else {}
+            if params.get("type") == "object" and isinstance(params.get("properties"), dict):
+                t = normalize_tool(it)
+            else:
+                props, req = {}, []
+                for p, spec in params.items():
+                    spec = spec if isinstance(spec, dict) else {}
+                    props[p] = {"type": _apigen_type(spec.get("type")), "description": spec.get("description") or ""}
+                    if "optional" not in str(spec.get("type", "")).lower():
+                        req.append(p)
+                t = normalize_tool({"name": it.get("name"), "description": it.get("description"),
+                                    "parameters": {"type": "object", "properties": props, "required": req}})
+        if t is None:
+            return None
+        out.append(t)
+    if len({t["name"] for t in out}) != len(out):
+        return None
+    return out
+
+
+def apigen_conversation(row: Dict) -> Tuple[Optional[List[Dict]], str]:
+    """(messages, status) for one APIGen row: system (listed tools), user (query), assistant (the call).
+    Only single-call answers to a listed tool are kept; status names the drop reason otherwise."""
+    tools = apigen_tools(row.get("tools"))
+    if not tools:
+        return None, "no_tools"
+    query = (row.get("query") or "").strip()
+    if not query:
+        return None, "empty"
+    if not is_english(query):
+        return None, "not_english"
+    ans = (row.get("answers") or "").strip()
+    if not ans.startswith("["):
+        return None, "not_a_call"
+    try:
+        calls = json.loads(ans)
+    except ValueError:
+        return None, "unparsed"
+    if not isinstance(calls, list) or len(calls) != 1:
+        return None, "multi_call" if isinstance(calls, list) and calls else "unparsed"
+    c = calls[0]
+    if not isinstance(c, dict) or c.get("name") not in {t["name"] for t in tools} \
+            or not isinstance(c.get("arguments", {}), dict):
+        return None, "unknown_tool"
+    return ([{"role": "system", "content": TC.system_prompt(tools)}, {"role": "user", "content": query},
+             {"role": "assistant", "content": TC.format_call(c["name"], c.get("arguments") or {})}], "ok")
