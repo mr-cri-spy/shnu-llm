@@ -37,7 +37,7 @@ from run_exp021 import bfcl_cases  # noqa: E402
 from prepare_sft_exp022 import CONFIG, EXP, toolace_ok  # noqa: E402  (one config for build and run; EXP-023 sets SHNU_EXP_CONFIG)
 EID = EXP["experiment"]["id"].lower().replace("-", "")          # "exp022" or "exp023": output file names
 BFCL_CATS = ("simple_python", "multiple", "irrelevance")
-NOT_A_CALL = ("glaive_no_call", "irrelevance", "handoff")
+NOT_A_CALL = ("glaive_no_call", "irrelevance", "handoff", "glaive_promise_end")   # the last: EXP-036, reported only
 
 
 def load_subject(path: str, smoke: bool, block_size=None, rope_scale=None):
@@ -153,9 +153,14 @@ def run_cases(model, tok, cases, device, block):
     bos = tok.token_to_id("<bos>")
     probe = TC.probe_len(tok)
     gd = (GD.GuidedDecoder(model, tok, device, n_new, batch=16,
-                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy") if guided_on() else None)
+                           copy_values=EXP["eval"].get("call_decoding") == "guided_copy",
+                           name_mean=EXP["eval"].get("name_scoring", "sum") == "mean",
+                           prefix_cache=bool(EXP["eval"].get("prefix_cache", False))) if guided_on() else None)
     done, skipped = [], {}
-    for c in cases:
+    t0 = time.time()
+    for i, c in enumerate(cases):
+        if i and i % 200 == 0:  # progress only; the results are printed at the end
+            print(f"cases {i}/{len(cases)} {time.time() - t0:.0f}s", flush=True)
         prompt = [bos] + tok.encode(render_prompt(c["messages"])).ids
         if len(prompt) + n_new > block:
             skipped[c["category"]] = skipped.get(c["category"], 0) + 1
