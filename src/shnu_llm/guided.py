@@ -30,6 +30,23 @@ _NUM_CHARS = set("0123456789-+.eE")
 _INT_CHARS = set("0123456789-")
 _NUM_RE = re.compile(r"-?(0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?")
 _INT_RE = re.compile(r"-?(0|[1-9]\d*)")
+_EDGE = " \t\n.,;:!?\"'()[]{}<>"
+
+
+def copy_spans(text: str, max_words: int = 8, limit: int = 400) -> List[str]:
+    """Contiguous word spans of ``text`` (1..max_words words, punctuation trimmed at both ends), in order of
+    first appearance, without duplicates; at most ``limit`` (EXP-026 copy candidates for string values)."""
+    words = (text or "").split()
+    out, seen = [], set()
+    for n in range(1, max_words + 1):
+        for i in range(len(words) - n + 1):
+            span = " ".join(words[i:i + n]).strip(_EDGE)
+            if span and span not in seen:
+                seen.add(span)
+                out.append(span)
+                if len(out) >= limit:
+                    return out
+    return out
 
 
 def _esc(s: str) -> str:
@@ -133,8 +150,13 @@ def _vocab(tok) -> _Vocab:
 
 
 class GuidedDecoder:
-    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None):
+    def __init__(self, model, tok, device: str, max_new: int, batch: int = 8, stop_fn=None,
+                 copy_values: bool = False, name_mean: bool = False, prefix_cache: bool = False):
         self.model, self.tok, self.device, self.max_new, self.batch = model, tok, device, max_new, batch
+        self.copy_values = copy_values  # EXP-026: string values may also be copied from the user's request
+        self.name_mean = name_mean      # EXP-027: the tool name is chosen by mean, not summed, log-probability
+        self.prefix_cache = prefix_cache  # score candidates on one cached pass over their shared prefix (same scores)
+        self.copy_from = ""
         self.stop_fn = stop_fn          # e.g. a server deadline: when it returns True, decoding stops (unclosed)
         self.block = model.cfg.block_size
         self.pad = tok.token_to_id("<pad>") or 0
@@ -154,9 +176,14 @@ class GuidedDecoder:
         x = torch.tensor([ids[-self.block:]], device=self.device)
         return self.model(x)[0][0, -1].float()
 
-    def _score(self, prompt: Sequence[int], texts: Sequence[str]) -> List[float]:
-        """Sum of log-probabilities of each candidate reply's tokens (the prompt is shared)."""
+    def _score(self, prompt: Sequence[int], texts: Sequence[str], tail=None) -> List[float]:
+        """Sum of log-probabilities of each candidate reply's tokens (the prompt is shared). With ``tail`` (one
+        token count per text), the mean log-probability of each text's last ``tail[i]`` tokens instead."""
         import torch
+        if self.prefix_cache:
+            fast = self._score_cached(prompt, texts, tail)
+            if fast is not None:
+                return fast
         out = []
         for b in range(0, len(texts), self.batch):
             full = [self._ids(prompt, t) for t in texts[b:b + self.batch]]
@@ -170,13 +197,62 @@ class GuidedDecoder:
             for r, s in enumerate(seqs):
                 start = max(1, len(s) - n_reply[r])
                 tgt = torch.tensor(s[start:], device=self.device)
-                out.append(float(lp[r, start - 1:len(s) - 1].gather(1, tgt[:, None]).sum()))
+                tok_lp = lp[r, start - 1:len(s) - 1].gather(1, tgt[:, None])[:, 0]
+                if tail is None:
+                    out.append(float(tok_lp.sum()))
+                else:
+                    k = max(1, min(int(tail[b + r]), tok_lp.numel()))
+                    out.append(float(tok_lp[-k:].mean()))
         return out
 
-    def _choose(self, prompt, text: str, options: Sequence[str]) -> str:
+    def _score_cached(self, prompt: Sequence[int], texts: Sequence[str], tail=None):
+        """``_score`` with the shared prefix run once (KV cache) and only each candidate's own tokens run per batch.
+        Returns None (caller falls back) when a sequence would not fit the context without truncation."""
+        import torch
+        full = [self._ids(prompt, t) for t in texts]
+        if not full or max(len(f) for f in full) > self.block:
+            return None
+        lcp = len(prompt)                                  # every candidate shares the prompt; replies differ after it
+        if lcp < 1 or min(len(f) for f in full) <= lcp:
+            return None
+        logits, _, past = self.model(torch.tensor([full[0][:lcp]], device=self.device), use_cache=True)
+        first_lp = torch.log_softmax(logits[0, -1].float(), -1)
+        out = []
+        for b in range(0, len(full), self.batch):
+            chunk = full[b:b + self.batch]
+            suf = [f[lcp:] for f in chunk]
+            L = max(len(x) for x in suf)
+            x = torch.full((len(suf), L), self.pad, dtype=torch.long, device=self.device)
+            for r, sq in enumerate(suf):
+                x[r, :len(sq)] = torch.tensor(sq, device=self.device)
+            pk = [(k.expand(len(suf), -1, -1, -1), v.expand(len(suf), -1, -1, -1)) for k, v in past]
+            lg = self.model(x, past_kv=pk, use_cache=True)[0].float()
+            lp = torch.log_softmax(lg, -1)
+            for r, f in enumerate(chunk):
+                n_reply = len(f) - len(prompt)
+                start = len(f) - n_reply                      # first reply position in f (>= 1 as in _score)
+                vals = []
+                for pos in range(max(1, start), len(f)):     # predict f[pos] from position pos-1
+                    src = pos - 1
+                    vals.append(first_lp[f[pos]] if src == lcp - 1 else lp[r, src - lcp, f[pos]])
+                tok_lp = torch.stack(vals) if vals else torch.zeros(0)
+                if tail is None:
+                    out.append(float(tok_lp.sum()))
+                else:
+                    k = max(1, min(int(tail[b + r]), tok_lp.numel()))
+                    out.append(float(tok_lp[-k:].mean()))
+        return out
+
+    def _choose(self, prompt, text: str, options: Sequence[str], mean: bool = False) -> str:
+        """The option the model scores highest after ``text``: summed log-probability, or with ``mean`` the mean
+        over the option's own tokens (EXP-027: removes the preference for short options)."""
         if len(options) == 1:
             return options[0]
-        sc = self._score(prompt, [text + o for o in options])
+        tail = None
+        if mean:
+            base = len(self.tok.encode(text).ids)
+            tail = [max(1, len(self.tok.encode(text + o).ids) - base) for o in options]
+        sc = self._score(prompt, [text + o for o in options], tail=tail)
         return options[max(range(len(options)), key=lambda i: sc[i])]
 
     def _free(self, prompt, text: str, allow=None, stop_ids=None):
@@ -185,10 +261,18 @@ class GuidedDecoder:
         ids = self._ids(prompt, text)
         n_reply = len(ids) - len(prompt)
         gen: List[int] = []
+        past = None                                   # prefix_cache: the context is run once, then one token a step
+        use_cache = self.prefix_cache and len(ids) + self.max_new - n_reply <= self.block
         while n_reply + len(gen) < self.max_new:
             if self._stopped():
                 return None
-            lg = self._logits_last(ids + gen)
+            if use_cache:
+                import torch
+                step = ids if past is None else gen[-1:]
+                out = self.model(torch.tensor([step], device=self.device), past_kv=past, use_cache=True)
+                lg, past = out[0][0, -1].float(), out[2]
+            else:
+                lg = self._logits_last(ids + gen)
             if allow is not None:
                 keep = list(allow) + (list(stop_ids) if gen and stop_ids else [])
                 mask = lg.new_full(lg.shape, float("-inf"))
@@ -222,7 +306,17 @@ class GuidedDecoder:
             return got if ok else None
         if t == "string":
             rest = self._free_string(prompt, text + ' "')
-            return None if rest is None else ' "' + rest
+            free = None if rest is None else ' "' + rest
+            if not (self.copy_values and self.copy_from):
+                return free
+            # EXP-026: the free value competes with spans copied from the request; the model's own
+            # probability of the whole value (closing quote included) picks one
+            opts = [free] if free is not None else []
+            for sp in copy_spans(self.copy_from):
+                o = " " + json.dumps(sp, ensure_ascii=False)
+                if o not in opts and not self._over(prompt, text + o):
+                    opts.append(o)
+            return self._choose(prompt, text, opts) if opts else None
         return self._free(prompt, text)
 
     def _free_string(self, prompt, text: str) -> Optional[str]:
@@ -240,12 +334,14 @@ class GuidedDecoder:
                 return ('"' + self.tok.decode(gen))[1:e]
         return None
 
-    def call(self, prompt: Sequence[int], tools: Sequence[Dict]) -> str:
+    def call(self, prompt: Sequence[int], tools: Sequence[Dict], copy_from: str = "") -> str:
+        """The call as text. ``copy_from`` (the user's request) is used only when ``copy_values`` is on."""
+        self.copy_from = copy_from or ""
         names = [t["name"] for t in tools if isinstance(t, dict) and isinstance(t.get("name"), str) and t["name"]]
         if not names:
             return ""
         text = NAME_HEAD
-        name = self._choose(prompt, text, [_esc(n) + '"' for n in names])[:-1]
+        name = self._choose(prompt, text, [_esc(n) + '"' for n in names], mean=self.name_mean)[:-1]
         tool = tools[[_esc(n) for n in names].index(name)]
         sch = schema_of(tool)
         props, req = sch["properties"], sch["required"]
