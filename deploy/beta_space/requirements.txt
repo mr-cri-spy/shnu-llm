@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+transformers==5.27.1
+safetensors
+numpy
+huggingface_hub
+shnu-llm @ git+https://github.com/mr-cri-spy/shnu-llm@8c46a4c462a8d54ae2be02ace709e2b5c104547f
