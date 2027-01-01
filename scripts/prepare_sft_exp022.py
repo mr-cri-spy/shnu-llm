@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from shnu_llm import handoff as H  # noqa: E402
+from shnu_llm.promise import promise_end  # noqa: E402
 from prepare_sft_exp016 import (DOLLY, GLAIVE, dolly_conversation, fetch_hub, glaive_conversation,  # noqa: E402
                                 hkey, is_val, keep)
 
@@ -212,6 +213,12 @@ def main(argv=None) -> int:
     tool_train = [c for c in split["train"] if c["source"] in ("glaive", "toolace")]
     pool = H.tool_pool(tool_train, banned=names)
     near = H.NearPool(pool) if EXP["data"]["augmentation"].get("handoff_fill") == "near" else None
+    if EXP["data"].get("drop_promise_endings"):   # EXP-036: train only, after the pool so val stays as it was
+        before = len(split["train"])
+        split["train"] = [c for c in split["train"] if c["source"] != "glaive" or not promise_end(c["messages"])]
+        tool_train = [c for c in tool_train if c["source"] != "glaive" or not promise_end(c["messages"])]
+        stats["promise_endings_dropped"] = before - len(split["train"])
+        print(f"glaive train chats ending on a promise, dropped: {stats['promise_endings_dropped']}", flush=True)
     aug, st = augment(tok, tool_train, pool, a.handoff_train, a.distract_train, a.block_size, near)
     split["train"] += aug
     stats["augment_train"] = {**st, "pool_tools": len(pool)}
